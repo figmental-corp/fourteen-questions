@@ -1,7 +1,7 @@
 import Head from 'next/head'
-import { connectToDatabase } from '../util/mongodb'
+// import { connectToDatabase } from '../util/mongodb'
 
-export default function Home({ isConnected }) {
+export default function Home() {
   return (
     <div className="container">
       <Head>
@@ -14,14 +14,14 @@ export default function Home({ isConnected }) {
           Welcome to <a href="https://nextjs.org">Next.js with MongoDB!</a>
         </h1>
 
-        {isConnected ? (
+        {/* {isConnected ? (
           <h2 className="subtitle">You are connected to MongoDB</h2>
         ) : (
           <h2 className="subtitle">
             You are NOT connected to MongoDB. Check the <code>README.md</code>{' '}
             for instructions.
           </h2>
-        )}
+        )} */}
 
         <p className="description">
           Get started by editing <code>pages/index.js</code>
