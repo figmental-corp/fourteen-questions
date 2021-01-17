@@ -9,6 +9,8 @@
     "lint-fix": "eslint ./components/** ./pages/** -c .eslintrc.json --fix --ext js,jsx"
   },
   "dependencies": {
+    "@material-ui/core": "^4.11.2",
+    "@material-ui/icons": "^4.11.2",
     "mongodb": "^3.5.9",
     "next": "latest",
     "next-auth": "^3.1.0",
