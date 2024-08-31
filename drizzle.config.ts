@@ -1,12 +1,14 @@
-import { type Config } from "drizzle-kit";
+import { defineConfig } from "drizzle-kit";
+import { loadEnvConfig } from "@next/env";
 
-import { env } from "~/env";
+const projectDir = process.cwd();
+loadEnvConfig(projectDir);
 
-export default {
+export default defineConfig({
   schema: "./src/server/db/schema.ts",
   dialect: "postgresql",
-  dbCredentials: {
-    url: env.DATABASE_URL,
-  },
   tablesFilter: ["fourteen-questions_*"],
-} satisfies Config;
+  dbCredentials: {
+    url: process.env.POSTGRES_URL || "",
+  },
+});
