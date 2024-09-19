@@ -5,28 +5,28 @@ import { useState } from "react";
 import { api } from "~/trpc/react";
 
 export function LatestPost() {
-  const [latestPost] = api.post.getLatest.useSuspenseQuery();
+  const [latestUser] = api.user.getLatest.useSuspenseQuery();
 
   const utils = api.useUtils();
   const [name, setName] = useState("");
-  const createPost = api.post.create.useMutation({
+  const createUser = api.user.create.useMutation({
     onSuccess: async () => {
-      await utils.post.invalidate();
+      await utils.user.invalidate();
       setName("");
     },
   });
 
   return (
     <div className="w-full max-w-xs">
-      {latestPost ? (
-        <p className="truncate">Your most recent post: {latestPost.name}</p>
+      {latestUser ? (
+        <p className="truncate">The most recent user: {latestUser.name}</p>
       ) : (
         <p>You have no posts yet.</p>
       )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          createPost.mutate({ name });
+          createUser.mutate({ name });
         }}
         className="flex flex-col gap-2"
       >
@@ -40,9 +40,9 @@ export function LatestPost() {
         <button
           type="submit"
           className="rounded-full bg-white/10 px-10 py-3 font-semibold transition hover:bg-white/20"
-          disabled={createPost.isPending}
+          disabled={createUser.isPending}
         >
-          {createPost.isPending ? "Submitting..." : "Submit"}
+          {createUser.isPending ? "Submitting..." : "Submit"}
         </button>
       </form>
     </div>
