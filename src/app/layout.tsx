@@ -1,5 +1,6 @@
 import "~/styles/globals.css";
 
+import type { ReactNode } from "react";
 import { GeistSans } from "geist/font/sans";
 import { type Metadata } from "next";
 import {
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: Readonly<{ children: ReactNode }>) {
   return (
     <ClerkProvider>
       <html lang="en" className={`${GeistSans.variable}`}>

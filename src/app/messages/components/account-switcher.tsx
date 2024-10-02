@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState } from "react";
 
 import { cn } from "~/lib/utils";
 import {
@@ -24,9 +24,7 @@ export function AccountSwitcher({
 }: AccountSwitcherProps) {
   const { user } = useUser();
   const userId = user?.id;
-  const [selectedAccount, setSelectedAccount] = React.useState<string>(
-    userId ?? "",
-  );
+  const [selectedAccount, setSelectedAccount] = useState<string>(userId ?? "");
 
   return (
     <Select defaultValue={selectedAccount} onValueChange={setSelectedAccount}>
