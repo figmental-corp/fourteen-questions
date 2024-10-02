@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   Archive,
@@ -29,7 +29,7 @@ import { AccountSwitcher } from "./account-switcher";
 import { MailDisplay } from "./mail-display";
 import { MailList } from "./mail-list";
 import { Nav } from "./nav";
-import { Account, type Mail } from "../data";
+import type { Account, Mail } from "../data";
 
 interface MailProps {
   accounts: Account[];
@@ -46,8 +46,8 @@ export function Mail({
   defaultCollapsed = false,
   navCollapsedSize,
 }: MailProps) {
-  const [isCollapsed, setIsCollapsed] = React.useState(defaultCollapsed);
-  const [selectedMessage, setSelectedMessage] = React.useState("");
+  const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
+  const [selectedMessage, setSelectedMessage] = useState("");
 
   return (
     <TooltipProvider delayDuration={0}>
@@ -218,7 +218,7 @@ export function Mail({
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={defaultLayout[2]} minSize={30}>
           <MailDisplay
-            mail={mails.find((item) => item.id === selectedMessage) || null}
+            mail={mails.find((item) => item.id === selectedMessage) ?? null}
           />
         </ResizablePanel>
       </ResizablePanelGroup>

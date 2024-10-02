@@ -35,7 +35,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "~/components/ui/tooltip";
-import { Mail } from "../data";
+import type { Mail } from "../data";
 
 interface MailDisplayProps {
   mail: Mail | null;

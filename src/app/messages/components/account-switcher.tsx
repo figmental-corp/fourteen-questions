@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "~/components/ui/select";
 import { useUser } from "@clerk/nextjs";
-import { Account } from "../data";
+import type { Account } from "../data";
 
 interface AccountSwitcherProps {
   isCollapsed: boolean;

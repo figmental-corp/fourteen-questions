@@ -1,11 +1,10 @@
-import { ComponentProps } from "react";
 import { formatDistanceToNow } from "date-fns";
+import type { ComponentProps } from "react";
 
-import { cn } from "~/lib/utils";
 import { Badge } from "~/components/ui/badge";
+import { cn } from "~/lib/utils";
 import { ScrollArea } from "~/components/ui/scroll-area";
-import { Separator } from "~/components/ui/separator";
-import { Mail } from "../data";
+import type { Mail } from "../data";
 
 interface MailListProps {
   items: Mail[];

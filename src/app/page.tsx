@@ -1,11 +1,8 @@
 import Link from "next/link";
 
-import { LatestPost } from "~/app/_components/post";
 import { api, HydrateClient } from "~/trpc/server";
 
 export default async function Home() {
-  const hello = await api.user.hello({ text: "from tRPC" });
-
   void api.user.getLatest.prefetch();
 
   return (
@@ -37,12 +34,13 @@ export default async function Home() {
             >
               <h3 className="text-2xl font-bold">Make a Connection</h3>
               <div className="text-lg">
-                We handle the hard parts, you just write and be yourself. If
-                doesn't feel like a connection, we take care of safely, politely
-                disconnecting you. We exchange your contact information after
-                you feel you have made a connection. Find a friend with similar
-                interests, an activity partner for adventures, or a penpal
-                dealing with similar challenges. All you need is 14 questions.
+                We handle the hard parts, you just write and be yourself. If if
+                does not feel like a connection, we take care of safely,
+                politely disconnecting you. We exchange your contact information
+                after you feel you have made a connection. Find a friend with
+                similar interests, an activity partner for adventures, or a
+                penpal dealing with similar challenges. All you need is 14
+                questions.
               </div>
             </Link>
           </div>
