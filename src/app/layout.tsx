@@ -11,6 +11,8 @@ import {
 } from "@clerk/nextjs";
 
 import { TRPCReactProvider } from "~/trpc/react";
+import { AccountSwitcher } from "./messages/components/account-switcher";
+import { accounts } from "./messages/data";
 
 export const metadata: Metadata = {
   title: "Create T3 App",
@@ -25,12 +27,15 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en" className={`${GeistSans.variable}`}>
         <body>
-          <SignedOut>
-            <SignInButton />
-          </SignedOut>
-          <SignedIn>
-            <UserButton />
-          </SignedIn>
+          <header className="flex items-center justify-between p-4 text-background">
+            <SignedOut>
+              <SignInButton />
+            </SignedOut>
+            <SignedIn>
+              <UserButton />
+            </SignedIn>
+            <AccountSwitcher isCollapsed={true} accounts={accounts} />
+          </header>
 
           <TRPCReactProvider>{children}</TRPCReactProvider>
         </body>
