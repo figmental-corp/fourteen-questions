@@ -7,6 +7,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import Footer from "./footer";
 import Header from "./header";
 import { TRPCReactProvider } from "~/trpc/react";
+import { Toaster } from "~/components/ui/toaster";
 
 export const metadata: Metadata = {
   title: "Fourteen Questions",
@@ -24,6 +25,7 @@ export default function RootLayout({
           <div className="flex min-h-screen flex-col">
             <Header />
             <TRPCReactProvider>{children}</TRPCReactProvider>
+            <Toaster />
             <Footer />
           </div>
         </body>
