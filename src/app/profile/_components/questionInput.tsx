@@ -1,0 +1,46 @@
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "~/components/ui/form";
+import { Textarea } from "~/components/ui/textarea";
+import type { UseFormReturn } from "react-hook-form";
+
+interface QuestionInputProps {
+  form: UseFormReturn<any>;
+  formLabel: string;
+  inputName: string;
+}
+
+export const QuestionInput = ({
+  form,
+  formLabel,
+  inputName,
+}: QuestionInputProps) => (
+  <FormField
+    key={inputName}
+    control={form.control}
+    name={inputName}
+    render={({ field }) => (
+      <FormItem>
+        <FormLabel className="text-lg">{formLabel}</FormLabel>
+        <FormControl>
+          <Textarea
+            placeholder={`What would you ask to get to know someone?`}
+            className="h-24 resize-none"
+            {...field}
+            onBlur={() => {
+              field.onBlur();
+              form.trigger(inputName);
+            }}
+          />
+        </FormControl>
+        <div className="h-5">
+          <FormMessage />
+        </div>
+      </FormItem>
+    )}
+  />
+);
