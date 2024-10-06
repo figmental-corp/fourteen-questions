@@ -30,6 +30,12 @@ import { ArrowRight, Lock } from "lucide-react";
 import { createEnumFromFormSchema } from "~/lib/createEnumFromFormSchema";
 import { QuestionInput } from "./_components/questionInput";
 import { TextInput } from "./_components/textInput";
+import { File } from "lucide-react";
+
+// Custom validation function to check if a value is an instance of File
+const isFile = (value: unknown): value is File => {
+  return typeof File !== "undefined" && value instanceof File;
+};
 
 const formSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -37,10 +43,16 @@ const formSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   phoneNumber: z.string().min(10, "Phone number is required"),
   picture: z
-    .instanceof(File)
-    .refine((file) => file.size <= 5000000, "File size must be less than 5MB")
+    .any()
+    .refine((file) => isFile(file), "Must be a file")
     .refine(
-      (file) => ["image/jpeg", "image/png", "image/gif"].includes(file.type),
+      (file) => isFile(file) && file.size <= 5000000,
+      "File size must be less than 5MB",
+    )
+    .refine(
+      (file) =>
+        isFile(file) &&
+        ["image/jpeg", "image/png", "image/gif"].includes(file.type),
       "Please only use image files that are a JPEG, PNG, or GIF",
     ),
   questions: z
