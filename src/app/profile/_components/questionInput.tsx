@@ -6,19 +6,19 @@ import {
   FormMessage,
 } from "~/components/ui/form";
 import { Textarea } from "~/components/ui/textarea";
-import type { UseFormReturn } from "react-hook-form";
+import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 
-interface QuestionInputProps {
-  form: UseFormReturn;
+interface QuestionInputProps<T extends FieldValues> {
+  form: UseFormReturn<T>;
+  inputName: Path<T>;
   formLabel: string;
-  inputName: string;
 }
 
-export const QuestionInput = ({
+export const QuestionInput = <T extends FieldValues>({
   form,
-  formLabel,
   inputName,
-}: QuestionInputProps) => (
+  formLabel,
+}: QuestionInputProps<T>) => (
   <FormField
     key={inputName}
     control={form.control}

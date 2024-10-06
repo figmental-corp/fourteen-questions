@@ -53,6 +53,8 @@ const formSchema = z.object({
     .length(7),
 });
 
+type formSchemaType = z.infer<typeof formSchema>;
+
 const formInputNames = createEnumFromFormSchema<typeof formSchema.shape>(
   formSchema.shape,
 );
@@ -63,7 +65,7 @@ export default function UserProfileSetup() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<formSchemaType>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       [formInputNames.email]: user?.primaryEmailAddress?.emailAddress ?? "",
@@ -76,7 +78,7 @@ export default function UserProfileSetup() {
     mode: "onBlur",
   });
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: formSchemaType) {
     setIsSubmitting(true);
     try {
       // TODO: Implement API call to save user profile data
@@ -143,7 +145,7 @@ export default function UserProfileSetup() {
               {Array.from({ length: 6 }).map((_, index) => (
                 <QuestionInput
                   key={index}
-                  formLabel={`Question ${index}`}
+                  formLabel={`Question ${index + 1}`}
                   form={form}
                   inputName={`${formInputNames.questions}.${index}`}
                 />
@@ -153,7 +155,7 @@ export default function UserProfileSetup() {
             <div className="flex justify-center">
               <div className="w-full md:w-2/3">
                 <QuestionInput
-                  formLabel={`Final Question`}
+                  formLabel="Final Question"
                   form={form}
                   inputName={`${formInputNames.questions}.6`}
                 />
