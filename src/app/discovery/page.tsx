@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Bookmark, Send } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -12,7 +12,6 @@ import { useToast } from "~/hooks/use-toast";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -31,7 +30,7 @@ const formSchema = z.object({
     .max(500, "Answers must be less than 500 characters"),
 });
 
-interface formSchemaType extends z.infer<typeof formSchema> {}
+type formSchemaType = z.infer<typeof formSchema>;
 
 const formInputNames = createEnumFromFormSchema<typeof formSchema.shape>(
   formSchema.shape,
@@ -64,12 +63,12 @@ export default function DiscoveryPage() {
   const currentQuestion = mockQuestions[currentQuestionIndex];
   const maxCharacters = 500;
 
-  const handleNextQuestion = () => {
+  const handleNextQuestion = useCallback(() => {
     form.reset();
     setCurrentQuestionIndex(
       (prevIndex) => (prevIndex + 1) % mockQuestions.length,
     );
-  };
+  }, [form]);
 
   const handleSwipe = (direction: "left" | "right") => {
     if (isAnimating) return;
@@ -101,7 +100,7 @@ export default function DiscoveryPage() {
       }, 300); // Match this with the duration of the exit animation
       return () => clearTimeout(timer);
     }
-  }, [exitAnimation, currentQuestion]);
+  }, [exitAnimation, currentQuestion, handleNextQuestion, toast]);
 
   const handleSubmitResponse = (data: formSchemaType) => {
     try {
@@ -160,9 +159,9 @@ export default function DiscoveryPage() {
                               maxLength={maxCharacters}
                               placeholder="Type your response here..."
                               {...field}
-                              onBlur={() => {
+                              onBlur={async () => {
                                 field.onBlur();
-                                form.trigger(formInputNames.answer);
+                                await form.trigger(formInputNames.answer);
                               }}
                               className="mb-1"
                               rows={10}

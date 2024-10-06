@@ -1,4 +1,4 @@
-export function createEnumFromFormSchema<T extends { [key: string]: any }>(
+export function createEnumFromFormSchema<T extends Record<string, unknown>>(
   obj: T,
 ): { [K in keyof T]: K } {
   return Object.keys(obj).reduce(

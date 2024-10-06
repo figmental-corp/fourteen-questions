@@ -53,8 +53,6 @@ const formSchema = z.object({
     .length(7),
 });
 
-interface formSchemaType extends z.infer<typeof formSchema> {}
-
 const formInputNames = createEnumFromFormSchema<typeof formSchema.shape>(
   formSchema.shape,
 );
@@ -65,7 +63,7 @@ export default function UserProfileSetup() {
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const form = useForm<formSchemaType>({
+  const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       [formInputNames.email]: user?.primaryEmailAddress?.emailAddress ?? "",
@@ -78,7 +76,7 @@ export default function UserProfileSetup() {
     mode: "onBlur",
   });
 
-  async function onSubmit(values: formSchemaType) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     try {
       // TODO: Implement API call to save user profile data
@@ -88,7 +86,7 @@ export default function UserProfileSetup() {
         description: "Your profile has been successfully set up.",
       });
       router.push("/discovery"); // Redirect to discovery page
-    } catch (error) {
+    } catch {
       toast({
         title: "Error",
         description:
@@ -144,6 +142,7 @@ export default function UserProfileSetup() {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {Array.from({ length: 6 }).map((_, index) => (
                 <QuestionInput
+                  key={index}
                   formLabel={`Question ${index}`}
                   form={form}
                   inputName={`${formInputNames.questions}.${index}`}
@@ -212,7 +211,7 @@ export default function UserProfileSetup() {
                 <FormField
                   control={form.control}
                   name={formInputNames.picture}
-                  render={({ field: { onChange, value, ...rest } }) => (
+                  render={({ field: { onChange, value: _value, ...rest } }) => (
                     <FormItem>
                       <FormLabel>Profile Picture</FormLabel>
                       <FormControl>

@@ -1,9 +1,8 @@
 import { api, HydrateClient } from "~/trpc/server";
 import { type Metadata } from "next";
-import { SignInButton, SignedOut, SignUpButton } from "@clerk/nextjs";
+import { SignedOut, SignUpButton } from "@clerk/nextjs";
 import { Button } from "~/components/ui/button";
 import { ArrowRight, MessageCircle, Lock, Users } from "lucide-react";
-import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Fourteen Questions",

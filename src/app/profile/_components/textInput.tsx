@@ -6,27 +6,27 @@ import {
   FormMessage,
 } from "~/components/ui/form";
 import { Input } from "~/components/ui/input";
-import type { UseFormReturn } from "react-hook-form";
+import type { UseFormReturn, FieldValues, Path } from "react-hook-form";
 
-interface TextInputProps {
-  form: UseFormReturn<any>;
+interface TextInputProps<T extends FieldValues> {
+  form: UseFormReturn<T>;
   formLabel: string;
-  inputName: string;
+  inputName: keyof T;
   type: string;
   placeholder: string;
 }
 
-export const TextInput = ({
+export const TextInput = <T extends FieldValues>({
   form,
   formLabel,
   inputName,
   type,
   placeholder,
-}: TextInputProps) => (
+}: TextInputProps<T>) => (
   <FormField
-    key={inputName}
+    key={String(inputName)}
     control={form.control}
-    name={inputName}
+    name={inputName as Path<T>}
     render={({ field }) => (
       <FormItem>
         <FormLabel>{formLabel}</FormLabel>
@@ -35,9 +35,9 @@ export const TextInput = ({
             type={type}
             placeholder={placeholder}
             {...field}
-            onBlur={() => {
+            onBlur={async () => {
               field.onBlur();
-              form.trigger(inputName);
+              await form.trigger(inputName as Path<T>);
             }}
           />
         </FormControl>

@@ -9,7 +9,7 @@ import { Textarea } from "~/components/ui/textarea";
 import type { UseFormReturn } from "react-hook-form";
 
 interface QuestionInputProps {
-  form: UseFormReturn<any>;
+  form: UseFormReturn;
   formLabel: string;
   inputName: string;
 }
@@ -31,9 +31,9 @@ export const QuestionInput = ({
             placeholder={`What would you ask to get to know someone?`}
             className="h-24 resize-none"
             {...field}
-            onBlur={() => {
+            onBlur={async () => {
               field.onBlur();
-              form.trigger(inputName);
+              await form.trigger(inputName);
             }}
           />
         </FormControl>
