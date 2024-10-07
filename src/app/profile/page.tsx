@@ -30,7 +30,6 @@ import { ArrowRight, Lock } from "lucide-react";
 import { createEnumFromFormSchema } from "~/lib/createEnumFromFormSchema";
 import { QuestionInput } from "./_components/questionInput";
 import { TextInput } from "./_components/textInput";
-import { File } from "lucide-react";
 
 // Custom validation function to check if a value is an instance of File
 const isFile = (value: unknown): value is File => {
@@ -108,29 +107,34 @@ export default function UserProfileSetup() {
   }
 
   return (
-    <div className="container mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-      <h1 className="mb-8 text-center text-4xl font-bold">
+    <div className="container mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
+      <h1 className="mb-4 text-center text-3xl font-bold sm:mb-8 sm:text-4xl">
         Set Up Your Profile
       </h1>
-      <p className="mb-8 text-center text-lg text-gray-600">
+      <p className="mb-6 text-center text-base text-gray-600 sm:mb-8 sm:text-lg">
         Complete your profile to start connecting with others. All fields are
         required.
       </p>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-12">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-8 sm:space-y-12"
+        >
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="space-y-8"
+            className="space-y-6 sm:space-y-8"
           >
-            <h2 className="mb-4 text-2xl font-semibold">Your 7 Questions</h2>
-            <p className="text-lg text-gray-600">
+            <h2 className="mb-2 text-xl font-semibold sm:mb-4 sm:text-2xl">
+              Your 7 Questions
+            </h2>
+            <p className="text-base text-gray-600 sm:text-lg">
               We recommend open ended questions that help you get to know
               someone.{" "}
             </p>
 
-            <ul className="list-disc pl-6">
+            <ul className="list-disc pl-6 text-sm sm:text-base">
               <li>
                 <span className="font-semibold">Bad: </span>Do you like to read?
               </li>
@@ -148,7 +152,7 @@ export default function UserProfileSetup() {
                 had on who you are today?
               </li>
             </ul>
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
               {Array.from({ length: 6 }).map((_, index) => (
                 <QuestionInput
                   key={index}
@@ -177,7 +181,7 @@ export default function UserProfileSetup() {
           >
             <Card className="border-2 border-primary">
               <CardHeader>
-                <CardTitle className="flex items-center text-2xl">
+                <CardTitle className="flex items-center text-xl sm:text-2xl">
                   <Lock className="mr-2" size={24} />
                   Private Information
                 </CardTitle>
@@ -187,7 +191,7 @@ export default function UserProfileSetup() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
                   <TextInput
                     form={form}
                     formLabel="First Name"
@@ -253,7 +257,7 @@ export default function UserProfileSetup() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-6 text-lg md:w-2/3"
+              className="w-full py-4 text-base sm:py-6 sm:text-lg md:w-2/3"
             >
               {isSubmitting ? (
                 "Submitting..."
