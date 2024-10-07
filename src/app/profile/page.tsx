@@ -44,15 +44,10 @@ const formSchema = z.object({
   phoneNumber: z.string().min(10, "Phone number is required"),
   picture: z
     .any()
-    .refine((file) => isFile(file), "Must be a file")
+    .refine(isFile, "Must be a file")
+    .refine((file) => file.size <= 5000000, "File size must be less than 5MB")
     .refine(
-      (file) => isFile(file) && file.size <= 5000000,
-      "File size must be less than 5MB",
-    )
-    .refine(
-      (file) =>
-        isFile(file) &&
-        ["image/jpeg", "image/png", "image/gif"].includes(file.type),
+      (file) => ["image/jpeg", "image/png", "image/gif"].includes(file.type),
       "Please only use image files that are a JPEG, PNG, or GIF",
     ),
   questions: z
