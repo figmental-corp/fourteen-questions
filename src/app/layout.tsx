@@ -22,6 +22,9 @@ export default function RootLayout({
     <ClerkProvider>
       <html lang="en" className={GeistSans.variable}>
         <body>
+          <script>
+            /*to prevent Firefox FOUC, this must be here*/ let FF_FOUC_FIX;
+          </script>
           <div className="flex min-h-screen flex-col">
             <Header />
             <TRPCReactProvider>{children}</TRPCReactProvider>
