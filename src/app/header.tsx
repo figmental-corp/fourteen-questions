@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SignedIn, SignedOut, UserButton, SignInButton } from "@clerk/nextjs";
-import { Button } from "~/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { MessageCircle } from "lucide-react";
 
 export default function Header() {
