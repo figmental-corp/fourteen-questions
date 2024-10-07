@@ -153,6 +153,12 @@ export default function DiscoveryPage() {
                               {currentQuestion?.question}
                             </div>
                           </FormLabel>
+
+                          <div className="text-right text-sm text-muted-foreground">
+                            {form.watch()[formInputNames.answer].length}/
+                            {maxCharacters}
+                          </div>
+
                           <FormControl>
                             <Textarea
                               minLength={50}
@@ -173,11 +179,6 @@ export default function DiscoveryPage() {
                         </FormItem>
                       )}
                     />
-
-                    <div className="text-right text-sm text-muted-foreground">
-                      {form.watch()[formInputNames.answer].length}/
-                      {maxCharacters}
-                    </div>
                   </div>
                   <div className="mt-4 flex items-center justify-between gap-2">
                     <Button
