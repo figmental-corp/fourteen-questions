@@ -137,85 +137,79 @@ export default function DiscoveryPage() {
           transition={{ duration: 0.3 }}
           className="w-full max-w-2xl"
         >
-          <Card className="w-full">
-            <CardContent className="p-6">
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(handleSubmitResponse)}>
-                  <div className="relative">
-                    <FormField
-                      key={formInputNames.answer}
-                      control={form.control}
-                      name={formInputNames.answer}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-lg">
-                            <div className="pb-8">
-                              {currentQuestion?.question}
-                            </div>
-                          </FormLabel>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(handleSubmitResponse)}>
+              <div className="relative">
+                <FormField
+                  key={formInputNames.answer}
+                  control={form.control}
+                  name={formInputNames.answer}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-lg">
+                        <div className="pb-8">{currentQuestion?.question}</div>
+                      </FormLabel>
 
-                          <div className="text-right text-sm text-muted-foreground">
-                            {form.watch()[formInputNames.answer].length}/
-                            {maxCharacters}
-                          </div>
+                      <div className="text-right text-sm text-muted-foreground">
+                        {form.watch()[formInputNames.answer].length}/
+                        {maxCharacters}
+                      </div>
 
-                          <FormControl>
-                            <Textarea
-                              minLength={50}
-                              maxLength={maxCharacters}
-                              placeholder="Type your response here..."
-                              {...field}
-                              onBlur={async () => {
-                                field.onBlur();
-                                await form.trigger(formInputNames.answer);
-                              }}
-                              className="mb-1"
-                              rows={10}
-                            />
-                          </FormControl>
-                          <div className="h-5">
-                            <FormMessage />
-                          </div>
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSwipe("left")}
-                      className="flex-1 px-4 py-2 text-red-600 hover:bg-red-50 hover:text-red-700"
-                      disabled={isAnimating}
-                    >
-                      <X className="mr-2 h-4 w-4" />
-                      Hide
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={() => handleSwipe("right")}
-                      className="flex-1 px-4 py-2"
-                      disabled={isAnimating}
-                    >
-                      <Bookmark className="mr-2 h-4 w-4" />
-                      Save
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      type="submit"
-                      disabled={
-                        form.watch()[formInputNames.answer].length < 50 ||
-                        isAnimating
-                      }
-                      className="flex-1 px-4 py-2 text-green-600 hover:bg-green-50 hover:text-green-700"
-                    >
-                      <Send className="mr-2 h-4 w-4" />
-                      Send
-                    </Button>
-                  </div>
-                </form>
-              </Form>
-            </CardContent>
-          </Card>
+                      <FormControl>
+                        <Textarea
+                          minLength={50}
+                          maxLength={maxCharacters}
+                          placeholder="Type your response here..."
+                          {...field}
+                          onBlur={async () => {
+                            field.onBlur();
+                            await form.trigger(formInputNames.answer);
+                          }}
+                          className="mb-1"
+                          rows={10}
+                        />
+                      </FormControl>
+                      <div className="h-5">
+                        <FormMessage />
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <Button
+                  variant="ghost"
+                  onClick={() => handleSwipe("left")}
+                  className="flex-1 px-4 py-2 text-red-600 hover:bg-red-50 hover:text-red-700"
+                  disabled={isAnimating}
+                >
+                  <X className="mr-2 h-4 w-4" />
+                  Hide
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => handleSwipe("right")}
+                  className="flex-1 px-4 py-2"
+                  disabled={isAnimating}
+                >
+                  <Bookmark className="mr-2 h-4 w-4" />
+                  Save
+                </Button>
+                <Button
+                  variant="ghost"
+                  type="submit"
+                  disabled={
+                    form.watch()[formInputNames.answer].length < 50 ||
+                    isAnimating
+                  }
+                  className="flex-1 px-4 py-2 text-green-600 hover:bg-green-50 hover:text-green-700"
+                >
+                  <Send className="mr-2 h-4 w-4" />
+                  Send
+                </Button>
+              </div>
+            </form>
+          </Form>
         </motion.div>
       </AnimatePresence>
     </div>
