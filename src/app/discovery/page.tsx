@@ -66,14 +66,11 @@ export default function DiscoveryPage() {
   });
   const { toast } = useToast();
 
-  const currentQuestion = mockQuestions[currentQuestionIndex];
-  const maxCharacters = 500;
+  const currentQuestion = questions[currentQuestionIndex];
 
   const handleNextQuestion = useCallback(() => {
     form.reset();
-    setCurrentQuestionIndex(
-      (prevIndex) => (prevIndex + 1) % mockQuestions.length,
-    );
+    setCurrentQuestionIndex((prevIndex) => (prevIndex + 1) % questions.length);
   }, [form]);
 
   const handleSwipe = (direction: "left" | "right") => {
