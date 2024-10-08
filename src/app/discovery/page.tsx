@@ -19,14 +19,21 @@ import {
 import { createEnumFromFormSchema } from "~/lib/createEnumFromFormSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+const MIN_CHARACTERS = 50;
+const MAX_CHARACTERS = 500;
+const TIMEOUT_LENGTH = 300;
+
 const formSchema = z.object({
   answer: z
     .string()
     .min(
-      50,
-      "Do your best to really connect. Answers must be at least 50 characters",
+      MIN_CHARACTERS,
+      `Do your best to really connect. Answers must be at least ${MIN_CHARACTERS} characters`,
     )
-    .max(500, "Answers must be less than 500 characters"),
+    .max(
+      MAX_CHARACTERS,
+      `Do your best to really connect. Answers must be less than ${MAX_CHARACTERS} characters`,
+    ),
 });
 
 type formSchemaType = z.infer<typeof formSchema>;
@@ -96,7 +103,7 @@ export default function DiscoveryPage() {
         }
         setExitAnimation(null);
         setIsAnimating(false);
-      }, 300); // Match this with the duration of the exit animation
+      }, TIMEOUT_LENGTH); // Match this with the duration of the exit animation
       return () => clearTimeout(timer);
     }
   }, [exitAnimation, currentQuestion, handleNextQuestion, toast]);
@@ -151,13 +158,13 @@ export default function DiscoveryPage() {
 
                       <div className="text-right text-sm text-muted-foreground">
                         {form.watch()[formInputNames.answer].length}/
-                        {maxCharacters}
+                        {MAX_CHARACTERS}
                       </div>
 
                       <FormControl>
                         <Textarea
-                          minLength={50}
-                          maxLength={maxCharacters}
+                          minLength={MIN_CHARACTERS}
+                          maxLength={MAX_CHARACTERS}
                           placeholder="Type your response here..."
                           {...field}
                           onBlur={async () => {
@@ -198,8 +205,8 @@ export default function DiscoveryPage() {
                   variant="ghost"
                   type="submit"
                   disabled={
-                    form.watch()[formInputNames.answer].length < 50 ||
-                    isAnimating
+                    form.watch()[formInputNames.answer].length <
+                      MIN_CHARACTERS || isAnimating
                   }
                   className="flex-1 px-4 py-2 text-green-600 hover:bg-green-50 hover:text-green-700"
                 >
