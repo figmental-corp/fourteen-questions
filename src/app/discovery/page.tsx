@@ -42,7 +42,7 @@ const formInputNames = createEnumFromFormSchema<typeof formSchema.shape>(
   formSchema.shape,
 );
 
-const mockQuestions = [
+const questions = [
   { id: 1, question: "What's your idea of a perfect day?" },
   {
     id: 2,
