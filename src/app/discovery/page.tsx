@@ -75,8 +75,9 @@ export default function DiscoveryPage() {
 
   const handleSwipe = useCallback(
     (direction: "left" | "right") => {
-    if (isAnimating) return;
-    setIsAnimating(true);
+      if (isAnimating) return;
+      setIsAnimating(true);
+      setExitAnimation(direction);
     },
     [isAnimating, setIsAnimating, setExitAnimation],
   );
