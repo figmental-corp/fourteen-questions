@@ -73,11 +73,13 @@ export default function DiscoveryPage() {
     setCurrentQuestionIndex((prevIndex) => (prevIndex + 1) % questions.length);
   }, [form]);
 
-  const handleSwipe = (direction: "left" | "right") => {
+  const handleSwipe = useCallback(
+    (direction: "left" | "right") => {
     if (isAnimating) return;
     setIsAnimating(true);
-    setExitAnimation(direction);
-  };
+    },
+    [isAnimating, setIsAnimating, setExitAnimation],
+  );
 
   useEffect(() => {
     if (exitAnimation) {
