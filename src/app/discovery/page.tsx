@@ -127,6 +127,9 @@ export default function DiscoveryPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-foreground md:p-8">
+      <div aria-live="polite" className="sr-only">
+        Current question: {currentQuestion?.question}
+      </div>
       <AnimatePresence mode="wait">
         <motion.div
           key={currentQuestion?.id}
