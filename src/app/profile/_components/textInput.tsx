@@ -4,8 +4,8 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+} from "~/components/ui/form";
+import { Input } from "~/components/ui/input";
 import type { UseFormReturn, FieldValues, Path } from "react-hook-form";
 
 interface TextInputProps<T extends FieldValues> {

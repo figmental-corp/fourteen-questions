@@ -7,7 +7,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import Footer from "./footer";
 import Header from "./header";
 import { TRPCReactProvider } from "~/trpc/react";
-import { Toaster } from "@/components/ui/toaster";
+import { Toaster } from "~/components/ui/toaster";
 
 export const metadata: Metadata = {
   title: "Fourteen Questions",

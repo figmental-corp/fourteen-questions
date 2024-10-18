@@ -4,8 +4,8 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
-import { Textarea } from "@/components/ui/textarea";
+} from "~/components/ui/form";
+import { Textarea } from "~/components/ui/textarea";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 
 interface QuestionInputProps<T extends FieldValues> {
