@@ -30,9 +30,9 @@ const mockQuestions = [
 ];
 
 export const questionRouter = createTRPCRouter({
-  discoverQuestions: publicProcedure.query(() => {
-    // For now, just return 10 random questions from the mock data
-    const shuffledQuestions = mockQuestions.sort(() => 0.5 - Math.random());
-    return shuffledQuestions.slice(0, 10);
+  getRandomQuestion: publicProcedure.query(async () => {
+    // Introduce a delay of 1 second (1000 milliseconds) for testing purposes
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return mockQuestions[Math.floor(Math.random() * mockQuestions.length)];
   }),
 });
