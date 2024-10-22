@@ -19,20 +19,22 @@ import {
 import { createEnumFromFormSchema } from "~/lib/createEnumFromFormSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { api } from "~/trpc/react";
-
-const MIN_CHARACTERS = 50;
-const MAX_CHARACTERS = 500;
+import {
+  MIN_ANSWER_CHARACTERS,
+  MAX_ANSWER_CHARACTERS,
+} from "~/server/api/routers/quest";
 
 const formSchema = z.object({
+  questionId: z.string(),
   answer: z
     .string()
     .min(
-      MIN_CHARACTERS,
-      `Do your best to really connect. Answers must be at least ${MIN_CHARACTERS} characters`,
+      MIN_ANSWER_CHARACTERS,
+      `Do your best to really connect. Answers must be at least ${MIN_ANSWER_CHARACTERS} characters`,
     )
     .max(
-      MAX_CHARACTERS,
-      `Answers must be less than ${MAX_CHARACTERS} characters`,
+      MAX_ANSWER_CHARACTERS,
+      `Answers must be less than ${MAX_ANSWER_CHARACTERS} characters`,
     ),
 });
 
@@ -50,6 +52,7 @@ export default function DiscoveryPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       [formInputNames.answer]: "",
+      [formInputNames.questionId]: "",
     },
     mode: "onBlur",
   });
@@ -57,6 +60,25 @@ export default function DiscoveryPage() {
 
   const { data, refetch, isLoading, isError, isRefetching } =
     api.question.getRandomQuestion.useQuery();
+
+  const addQuestionMutation = api.quest.createQuest.useMutation({
+    onSuccess: async () => {
+      toast({
+        title: "Quest created!",
+        description: "Your response has been submitted successfully",
+      });
+      await handleNextQuestion();
+    },
+    onError: (error) => {
+      console.error("Failed to validate response:", error);
+      toast({
+        title: "Error",
+        description:
+          "There was an error sending your response. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleNextQuestion = useCallback(async () => {
     await refetch();
@@ -83,23 +105,7 @@ export default function DiscoveryPage() {
   );
 
   const handleSubmitResponse = async (data: formSchemaType) => {
-    try {
-      console.log("Submitted response:", data.answer);
-      // Here you would typically send the response to your API
-      toast({
-        title: "Quest created!",
-        description: "Your response has been submitted successfully",
-      });
-      await handleNextQuestion();
-    } catch (error) {
-      console.error("Failed to validate response:", error);
-      toast({
-        title: "Error",
-        description:
-          "There was an error sending your response. Please try again.",
-        variant: "destructive",
-      });
-    }
+    addQuestionMutation.mutate(data);
   };
 
   const exitAnimationStyle = (exitAnimation: "left" | "right" | null) => {
@@ -143,20 +149,24 @@ export default function DiscoveryPage() {
                     name={formInputNames.answer}
                     render={({ field }) => (
                       <FormItem>
-                        <input type="hidden" name="id" value={data?.id} />
+                        <input
+                          type="hidden"
+                          name="questionId"
+                          value={data?.id}
+                        />
                         <FormLabel className="text-lg">
                           <div className="pb-8">{data?.question}</div>
                         </FormLabel>
 
                         <div className="text-right text-sm text-muted-foreground">
                           {form.watch()[formInputNames.answer].length}/
-                          {MAX_CHARACTERS}
+                          {MAX_ANSWER_CHARACTERS}
                         </div>
 
                         <FormControl>
                           <Textarea
-                            minLength={MIN_CHARACTERS}
-                            maxLength={MAX_CHARACTERS}
+                            minLength={MIN_ANSWER_CHARACTERS}
+                            maxLength={MAX_ANSWER_CHARACTERS}
                             placeholder="Type your response here..."
                             {...field}
                             onBlur={async () => {
@@ -200,7 +210,7 @@ export default function DiscoveryPage() {
                     type="submit"
                     disabled={
                       form.watch()[formInputNames.answer].length <
-                      MIN_CHARACTERS
+                      MIN_ANSWER_CHARACTERS
                     }
                     className="flex-1 px-4 py-2 text-green-600 hover:bg-green-50 hover:text-green-700"
                   >
