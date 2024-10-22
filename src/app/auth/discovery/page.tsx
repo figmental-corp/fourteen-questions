@@ -22,23 +22,9 @@ import { api } from "~/trpc/react";
 import {
   MIN_ANSWER_CHARACTERS,
   MAX_ANSWER_CHARACTERS,
-} from "~/server/api/routers/quest";
-
-const formSchema = z.object({
-  questionId: z.string(),
-  answer: z
-    .string()
-    .min(
-      MIN_ANSWER_CHARACTERS,
-      `Do your best to really connect. Answers must be at least ${MIN_ANSWER_CHARACTERS} characters`,
-    )
-    .max(
-      MAX_ANSWER_CHARACTERS,
-      `Answers must be less than ${MAX_ANSWER_CHARACTERS} characters`,
-    ),
-});
-
-type formSchemaType = z.infer<typeof formSchema>;
+  formSchema,
+  formSchemaType,
+} from "~/references/answer";
 
 const formInputNames = createEnumFromFormSchema<typeof formSchema.shape>(
   formSchema.shape,
