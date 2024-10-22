@@ -55,26 +55,34 @@ export default function DiscoveryPage() {
   });
   const { toast } = useToast();
 
-  const currentQuestion = api.question.getRandomQuestion.useQuery();
+  const { data, refetch, isLoading, isError, isRefetching } =
+    api.question.getRandomQuestion.useQuery();
 
-  const handleSwipe = (direction: "left" | "right") => {
-    if (direction === "left") {
-      toast({
-        title: "Question hidden",
-        description: "You wont see that question again",
-      });
-    } else {
-      toast({
-        title: "Question saved!",
-        description: "You can answer that one later",
-      });
-    }
-    currentQuestion.refetch();
-    form.reset();
+  const handleNextQuestion = useCallback(async () => {
+    await refetch();
     form.clearErrors();
-  };
+    form.reset();
+  }, [refetch, form]);
 
-  const handleSubmitResponse = (data: formSchemaType) => {
+  const handleSwipe = useCallback(
+    async (direction: "left" | "right") => {
+      if (direction === "left") {
+        toast({
+          title: "Question hidden",
+          description: "You wont see that question again",
+        });
+      } else {
+        toast({
+          title: "Question saved!",
+          description: "You can answer that one later",
+        });
+      }
+      await handleNextQuestion();
+    },
+    [toast, handleNextQuestion],
+  );
+
+  const handleSubmitResponse = async (data: formSchemaType) => {
     try {
       console.log("Submitted response:", data.answer);
       // Here you would typically send the response to your API
@@ -82,9 +90,7 @@ export default function DiscoveryPage() {
         title: "Quest created!",
         description: "Your response has been submitted successfully",
       });
-      form.reset();
-      form.clearErrors();
-      currentQuestion.refetch();
+      await handleNextQuestion();
     } catch (error) {
       console.error("Failed to validate response:", error);
       toast({
@@ -108,22 +114,22 @@ export default function DiscoveryPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 text-foreground md:p-8">
       <div aria-live="polite" className="sr-only">
-        {currentQuestion.isLoading
+        {isLoading
           ? "Loading..."
-          : currentQuestion.isError
+          : isError
             ? "Error loading question"
-            : `Current question: ${currentQuestion.data?.question}`}
+            : `Current question: ${data?.question}`}
       </div>
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentQuestion.data?.id}
+          key={data?.id}
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}
           exit={exitAnimationStyle(exitAnimation)}
           transition={{ duration: 0.3 }}
           className="w-full max-w-2xl"
         >
-          {currentQuestion.isLoading ? (
+          {isLoading ? (
             <div className="flex items-center justify-center">
               <Loader2 className="h-24 w-24 animate-spin" />
             </div>
@@ -137,10 +143,9 @@ export default function DiscoveryPage() {
                     name={formInputNames.answer}
                     render={({ field }) => (
                       <FormItem>
+                        <input type="hidden" name="id" value={data?.id} />
                         <FormLabel className="text-lg">
-                          <div className="pb-8">
-                            {currentQuestion.data?.question}
-                          </div>
+                          <div className="pb-8">{data?.question}</div>
                         </FormLabel>
 
                         <div className="text-right text-sm text-muted-foreground">
@@ -175,7 +180,7 @@ export default function DiscoveryPage() {
                     onFocus={() => setExitAnimation("left")}
                     onClick={() => handleSwipe("left")}
                     className="flex-1 px-4 py-2 text-red-600 hover:bg-red-50 hover:text-red-700"
-                    disabled={currentQuestion.isRefetching}
+                    disabled={isRefetching}
                   >
                     <X className="mr-2 h-4 w-4" />
                     Hide
@@ -185,7 +190,7 @@ export default function DiscoveryPage() {
                     onFocus={() => setExitAnimation("right")}
                     onClick={() => handleSwipe("right")}
                     className="flex-1 px-4 py-2"
-                    disabled={currentQuestion.isRefetching}
+                    disabled={isRefetching}
                   >
                     <Bookmark className="mr-2 h-4 w-4" />
                     Save

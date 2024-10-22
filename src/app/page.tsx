@@ -1,4 +1,4 @@
-import { api, HydrateClient } from "~/trpc/server";
+import { HydrateClient } from "~/trpc/server";
 import { type Metadata } from "next";
 import { SignedOut, SignUpButton } from "@clerk/nextjs";
 import { Button } from "~/components/ui/button";
@@ -11,8 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  void api.user.getLatest.prefetch();
-
   return (
     <HydrateClient>
       <main className="flex flex-1 flex-col items-center">

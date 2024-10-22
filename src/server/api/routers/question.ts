@@ -1,5 +1,4 @@
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
-import { z } from "zod";
 
 const mockQuestions = [
   { id: 1, question: "What's your idea of a perfect day?" },
