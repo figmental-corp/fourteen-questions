@@ -2,12 +2,12 @@
 
 import { useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Bookmark, Send, Loader2 } from "lucide-react";
+import { X, Bookmark, Send } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { useForm } from "react-hook-form";
-import * as z from "zod";
 import { useToast } from "~/hooks/use-toast";
+import { LoadingComponent } from "~/components/ui/loading-component";
 import {
   Form,
   FormControl,
@@ -23,7 +23,7 @@ import {
   MIN_ANSWER_CHARACTERS,
   MAX_ANSWER_CHARACTERS,
   formSchema,
-  formSchemaType,
+  type formSchemaType,
 } from "~/references/answer";
 
 const formInputNames = createEnumFromFormSchema<typeof formSchema.shape>(
@@ -122,9 +122,7 @@ export default function DiscoveryPage() {
           className="w-full max-w-2xl"
         >
           {isLoading ? (
-            <div className="flex items-center justify-center">
-              <Loader2 className="h-24 w-24 animate-spin" />
-            </div>
+            <LoadingComponent />
           ) : (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleSubmitResponse)}>
