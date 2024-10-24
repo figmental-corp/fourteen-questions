@@ -69,7 +69,7 @@ function IonItem({ id, question, unreadCount, type }: Ion) {
   const router = useRouter();
 
   const handleIonClick = () => {
-    router.push(`/ions/${id}`);
+    router.push(`/auth/ions/${id}`);
   };
 
   return (
