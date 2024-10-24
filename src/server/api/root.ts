@@ -1,5 +1,6 @@
 import { questionRouter } from "~/server/api/routers/question";
 import { questRouter } from "~/server/api/routers/quest";
+import { ionRouter } from "~/server/api/routers/ion";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /**
@@ -10,6 +11,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 export const appRouter = createTRPCRouter({
   question: questionRouter,
   quest: questRouter,
+  ion: ionRouter,
 });
 
 // export type definition of API
