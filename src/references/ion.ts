@@ -1,3 +1,5 @@
+import { type Message, mockMessages } from "./message";
+
 export type IonType = "new" | "outbound" | "inbound";
 
 export interface Ion {
@@ -313,4 +315,16 @@ export const mockIons: Record<string, Ion[]> = {
     },
     // Add more answered questions to reach a total of 14
   ],
+};
+
+export interface IonWithMessages extends Ion {
+  messages: Message[];
+}
+
+export const mockIonWithMessages: IonWithMessages = {
+  id: 1,
+  question: "What's your favorite book and why?",
+  unreadCount: 0,
+  type: "inbound",
+  messages: mockMessages,
 };
