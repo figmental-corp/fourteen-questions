@@ -1,5 +1,10 @@
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
-import { type Ion, mockIons } from "~/references/ions";
+import {
+  type Ion,
+  type IonWithMessages,
+  mockIons,
+  mockIonWithMessages,
+} from "~/references/ion";
 import { z } from "zod";
 
 export const ionRouter = createTRPCRouter({
@@ -11,5 +16,12 @@ export const ionRouter = createTRPCRouter({
       if (ion === undefined) throw new Error("Ion not found");
 
       return ion;
+    }),
+  getIonWithMessages: publicProcedure
+    .input(z.object({ id: z.number() }))
+    .query(async ({ ctx: _ctx, input: _input }): Promise<IonWithMessages> => {
+      // TODO: Implement message retrieval by ion ID
+
+      return mockIonWithMessages;
     }),
 });

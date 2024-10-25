@@ -7,71 +7,17 @@ import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
 import { ScrollArea } from "~/components/ui/scroll-area";
 import Link from "next/link";
-import type { Ion, IonType } from "~/references/ions";
-
-interface Message {
-  id: number;
-  content: string;
-  type: IonType;
-  timestamp: string;
-}
-
-const mockMessages: Message[] = [
-  {
-    id: 1,
-    content: "Hi there! I love reading science fiction novels. What about you?",
-    type: "inbound",
-    timestamp: "10:00 AM 2023-06-10",
-  },
-  {
-    id: 2,
-    content:
-      "That's great! I'm more into fantasy myself. What's your favorite sci-fi book?",
-    type: "outbound",
-    timestamp: "10:05 AM 2023-06-10",
-  },
-  {
-    id: 3,
-    content:
-      "I'd have to say 'Dune' by Frank Herbert. The world-building is incredible!",
-    type: "inbound",
-    timestamp: "10:10 AM 2023-06-10",
-  },
-  {
-    id: 4,
-    content: "Oh, I've heard great things about Dune! I should give it a try.",
-    type: "outbound",
-    timestamp: "10:15 AM 2023-06-10",
-  },
-  {
-    id: 5,
-    content: "You definitely should! What's your favorite fantasy book?",
-    type: "new",
-    timestamp: "10:20 AM 2023-06-10",
-  },
-  {
-    id: 6,
-    content:
-      "I love 'The Name of the Wind' by Patrick Rothfuss. The magic system is fascinating!",
-    type: "new",
-    timestamp: "10:25 AM 2023-06-10",
-  },
-];
-
-interface IonWithMessages extends Ion {
-  messages: Message[];
-}
-
-const mockIonWithMessages: IonWithMessages = {
-  id: 1,
-  question: "What's your favorite book and why?",
-  unreadCount: 0,
-  type: "inbound",
-  messages: mockMessages,
-};
+import { api } from "~/trpc/react";
 
 export default function IonPage() {
-  const [messages, setMessages] = useState<Message[]>(mockMessages);
+  const {
+    data: ion,
+    isLoading,
+    refetch,
+    isError,
+  } = api.ion.getIonWithMessages.useQuery({
+    id: 1,
+  });
   const [newMessage, setNewMessage] = useState("");
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -79,12 +25,11 @@ export default function IonPage() {
     if (scrollAreaRef.current) {
       scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [ion]);
 
   const handleSendMessage = () => {
     if (newMessage.trim()) {
-      const newMsg: Message = {
-        id: messages.length + 1,
+      const newMsg = {
         content: newMessage.trim(),
         type: "outbound",
         timestamp: new Date().toLocaleString("en-US", {
@@ -96,8 +41,6 @@ export default function IonPage() {
           day: "2-digit",
         }),
       };
-      setMessages([...messages, newMsg]);
-      setNewMessage("");
     }
   };
 
@@ -122,13 +65,13 @@ export default function IonPage() {
           </Link>
           <ChevronDown className="mx-2 h-4 w-4 text-muted-foreground" />
           <div className="">
-            <span className="font-medium">{mockIonWithMessages.question}</span>
+            <span className="font-medium">{ion?.question}</span>
             <br />
           </div>
         </nav>
       </div>
       <ScrollArea className="flex-grow p-4" ref={scrollAreaRef}>
-        {mockIonWithMessages.messages.map((message, index) => (
+        {ion?.messages.map((message, index) => (
           <motion.div
             key={message.id}
             initial={{ opacity: 0, y: 20 }}
@@ -150,7 +93,8 @@ export default function IonPage() {
                 Sent {message.timestamp}
               </span>
             </div>
-            {index === messages.findIndex((msg) => msg.type === "new") - 1 && (
+            {index ===
+              ion?.messages.findIndex((msg) => msg.type === "new") - 1 && (
               <div className="my-4 w-full text-center">
                 <hr className="border-t border-blue-300" />
                 <span className="relative -mt-3 inline-block bg-background px-4 text-xs font-medium text-blue-600">
