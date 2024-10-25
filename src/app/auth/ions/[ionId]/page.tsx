@@ -65,6 +65,8 @@ interface IonWithMessages extends Ion {
 const mockIonWithMessages: IonWithMessages = {
   id: 1,
   question: "What's your favorite book and why?",
+  unreadCount: 0,
+  type: "inbound",
   messages: mockMessages,
 };
 
