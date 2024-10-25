@@ -13,7 +13,7 @@ import {
 import { Button } from "~/components/ui/button";
 import { api } from "~/trpc/react";
 import { LoadingComponent } from "~/components/ui/loading-component";
-import type { Ion } from "~/references/ions";
+import type { Ion } from "~/references/ion";
 
 export default function IonsPage() {
   const { questId } = useParams();
