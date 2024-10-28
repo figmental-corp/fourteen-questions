@@ -93,15 +93,6 @@ export default function IonPage() {
                 Sent {message.timestamp}
               </span>
             </div>
-            {index ===
-              ion?.messages.findIndex((msg) => msg.type === "new") - 1 && (
-              <div className="my-4 w-full text-center">
-                <hr className="border-t border-blue-300" />
-                <span className="relative -mt-3 inline-block bg-background px-4 text-xs font-medium text-blue-600">
-                  Last read message
-                </span>
-              </div>
-            )}
           </motion.div>
         ))}
       </ScrollArea>
