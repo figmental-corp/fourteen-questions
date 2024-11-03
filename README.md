@@ -14,6 +14,12 @@ After all 14 questions have been answered both users are asked if they want to c
 
 ## Guiding theories
 
+There are people seeking connections that are not professional and not romantic.  This population is not really being served by current applications.
+
+There is a gap, of creating new genuine connections outside one's social circle, that is not being filled by social media or dating apps.
+
+By having publicly facing profile and picture, a user starts from a place of vulnerability resulting in being defensive.
+
 Privacy will encourage users to be themselves and open up.
 
 People will be more likely to connect with people they wouldn't typically connect with if they get to know them before seeing their biographical information.
