@@ -6,11 +6,11 @@
  * TL;DR - This is where all the tRPC server stuff is created and plugged in. The pieces you will
  * need to use are documented accordingly near the end.
  */
-import { initTRPC } from "@trpc/server";
+import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
-
 import { db } from "~/server/db";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 
 /**
  * 1. CONTEXT
@@ -25,8 +25,12 @@ import { db } from "~/server/db";
  * @see https://trpc.io/docs/server/context
  */
 export const createTRPCContext = async (opts: { headers: Headers }) => {
+
+  const session = auth();
+
   return {
     db,
+    auth: session,
     ...opts,
   };
 };
@@ -96,6 +100,48 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
   return result;
 });
 
+const userExistenceBrandedType = (userId: string | null | undefined) => {
+  if (!userId) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+
+  return userId as string;
+};
+
+/**
+ * Add auth middleware
+ */
+const enforceUserIsAuthed = t.middleware(async ({ next, ctx }) => {
+  userExistenceBrandedType(ctx.auth?.userId);
+
+  return next({
+    ctx: {
+      auth: ctx.auth,
+    },
+  });
+});
+
+/**
+ * Enforce user is authed and has a profile
+ */
+const enforceUserIsAuthedAndHasProfile = t.middleware(async ({ next, ctx }) => {
+  const clerkId = userExistenceBrandedType(ctx.auth?.userId);
+
+  let user = await db.query.users.findFirst({
+    where: (users, { eq }) => eq(users.clerkId, clerkId),
+  });
+
+
+  const userId = userExistenceBrandedType(user?.id);
+
+  return next({
+    ctx: {
+      auth: ctx.auth,
+      userId,
+    },
+  });
+});
+
 /**
  * Public (unauthenticated) procedure
  *
@@ -104,3 +150,17 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  * are logged in.
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
+
+/**
+ * Protected procedure
+ *
+ * This is the base piece you use to build new queries and mutations on your tRPC API. It guarantees
+ * that a user querying is authorized.
+ */
+export const protectedProcedure = t.procedure
+  .use(enforceUserIsAuthed)
+  .use(timingMiddleware);
+
+export const onboardedProcedure = t.procedure
+  .use(enforceUserIsAuthedAndHasProfile)
+  .use(timingMiddleware);
