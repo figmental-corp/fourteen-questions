@@ -2,6 +2,7 @@ import { questionRouter } from "~/server/api/routers/question";
 import { questRouter } from "~/server/api/routers/quest";
 import { ionRouter } from "~/server/api/routers/ion";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
+import { profileRouter } from "./routers/profile";
 
 /**
  * This is the primary router for your server.
@@ -12,6 +13,7 @@ export const appRouter = createTRPCRouter({
   question: questionRouter,
   quest: questRouter,
   ion: ionRouter,
+  profile: profileRouter,
 });
 
 // export type definition of API
