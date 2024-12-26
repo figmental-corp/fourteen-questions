@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ChevronRight, Edit2 } from "lucide-react";
@@ -26,42 +26,42 @@ export default function QuestsPage() {
     console.log(`Initiating connection for quest ${id}`);
   };
 
-  return isLoading ? (
-    <LoadingComponent />
-  ) : (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="min-h-screen bg-background p-4 text-foreground md:p-8"
-    >
-      <h1 className="mb-6 text-3xl font-bold">Your Quests</h1>
-      <div className="space-y-4">
-        {quests.length === 0 ? (
-          <div
-            className="flex flex-col items-center justify-center"
-            id="discover"
-          >
-            <p className="p-16 text-center text-muted-foreground">
-              No quests found. <br></br>Answer a question to start a connection
-              quest with someone new.
-            </p>
-            <Link href="/auth/discovery">
-              <Button>Discover People</Button>
-            </Link>
-          </div>
-        ) : (
-          quests.map((quest) => (
-            <QuestItem
-              key={quest.id}
-              quest={quest}
-              onLabelEdit={handleLabelEdit}
-              onConnect={handleConnect}
-            />
-          ))
-        )}
-      </div>
-    </motion.div>
+  return (
+    <LoadingComponent isLoading={isLoading}>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.5 }}
+        className="min-h-screen bg-background p-4 text-foreground md:p-8"
+      >
+        <h1 className="mb-6 text-3xl font-bold">Your Quests</h1>
+        <div className="space-y-4">
+          {quests.length === 0 ? (
+            <div
+              className="flex flex-col items-center justify-center"
+              id="discover"
+            >
+              <p className="p-16 text-center text-muted-foreground">
+                No quests found. <br></br>Answer a question to start a
+                connection quest with someone new.
+              </p>
+              <Link href="/auth/discovery">
+                <Button>Discover People</Button>
+              </Link>
+            </div>
+          ) : (
+            quests.map((quest) => (
+              <QuestItem
+                key={quest.id}
+                quest={quest}
+                onLabelEdit={handleLabelEdit}
+                onConnect={handleConnect}
+              />
+            ))
+          )}
+        </div>
+      </motion.div>
+    </LoadingComponent>
   );
 }
 

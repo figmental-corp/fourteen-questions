@@ -121,9 +121,7 @@ export default function DiscoveryPage() {
           transition={{ duration: 0.3 }}
           className="w-full max-w-2xl"
         >
-          {isLoading ? (
-            <LoadingComponent />
-          ) : (
+          <LoadingComponent isLoading={isLoading}>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleSubmitResponse)}>
                 <div className="relative">
@@ -204,7 +202,7 @@ export default function DiscoveryPage() {
                 </div>
               </form>
             </Form>
-          )}
+          </LoadingComponent>
         </motion.div>
       </AnimatePresence>
     </div>
