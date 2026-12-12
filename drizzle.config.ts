@@ -1,14 +1,15 @@
+import "dotenv/config";
 import { defineConfig } from "drizzle-kit";
-import { loadEnvConfig } from "@next/env";
-
-const projectDir = process.cwd();
-loadEnvConfig(projectDir);
 
 export default defineConfig({
-  schema: "./src/server/db/schema.ts",
+  schema: "./src/server/db/schema/index.ts",
+  out: "./drizzle",
   dialect: "postgresql",
-  tablesFilter: ["fourteen-questions_*"],
   dbCredentials: {
-    url: process.env.POSTGRES_URL || "",
+    // Migrations use the direct (unpooled) connection.
+    url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "",
   },
+  casing: "snake_case",
+  strict: true,
+  verbose: true,
 });

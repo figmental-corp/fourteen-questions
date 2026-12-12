@@ -35,6 +35,8 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 | D-29 | Venue suggestions are a mix of nearby spots and partners, with partners labeled. Once partners exist, favor them when interests and location match | **Accepted** | 2026-12-11 | Q19 |
 | D-30 | Keep quest/ion naming in code and UI | **Accepted** | 2026-12-11 | Q21 |
 | D-31 | Polarization is measured, not designed for | **Accepted** | 2026-12-11 | Q17 |
+| D-32 | Next.js Cache Components off for the MVP; nearly every page is per-user and Clerk is simpler without it. Revisit for marketing pages | Proposed | 2026-12-12 | M2.1 |
+| D-33 | Biome replaces ESLint and Prettier (`next lint` was removed in Next 16) | Proposed | 2026-12-12 | M2.1 |
 
 ---
 
