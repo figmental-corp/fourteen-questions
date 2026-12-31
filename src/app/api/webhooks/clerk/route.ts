@@ -45,8 +45,10 @@ export async function POST(req: NextRequest) {
           userId: row.userId,
         });
       const clerk = await clerkClient();
+      // Leave `onboarded` unset (treated as false): a redelivered event must not
+      // reset someone who has already finished onboarding.
       await clerk.users.updateUserMetadata(clerkUserId, {
-        publicMetadata: { userId: row.userId, onboarded: false },
+        publicMetadata: { userId: row.userId },
       });
     }
   }
