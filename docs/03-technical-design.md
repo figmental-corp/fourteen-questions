@@ -37,7 +37,7 @@ Upgrading the 2024 code in place would mean two Next majors, two Clerk majors, a
 | Runtime | Node.js 24 LTS (pin `engines`) | Node 20 is deprecated on Vercel |
 | Framework | **Next.js 16 App Router**: RSC reads, Server Actions writes, `proxy.ts` | No tRPC (D-06). Add it or REST over the service layer if a native app ever comes. |
 | Service layer | `server/services/*`, framework-agnostic, zod inputs | Unit-testable core |
-| Database | **Neon Postgres** via Vercel Marketplace (D-07) | Branch per preview |
+| Database | **Neon Postgres** via Vercel Marketplace (D-07) | Shared Neon project, own `fourteen_questions` database (D-34). Move to a branch per preview before real users |
 | ORM | **Drizzle (current)**, `neon-serverless` driver | Partial indexes, CHECKs, transactions |
 | Auth | **Clerk (current major)** (D-04) | Hosted UI, bot protection, phone verification. Mirror users into `profiles` via the `user.created` / `user.deleted` webhook, keyed by `clerk_user_id`. Store `onboarded` in `publicMetadata` so `proxy.ts` redirects without a DB call (fixes the legacy redirect-loop bug). |
 | Verification | **Clerk phone verification** (SMS OTP) (D-13) | Required before the first answer. Strip VoIP numbers if Clerk/Twilio allows. |

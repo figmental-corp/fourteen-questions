@@ -48,6 +48,7 @@ npm run dev
 | `npm run test:e2e` | Playwright smoke tests (starts the dev server unless `PLAYWRIGHT_BASE_URL` is set) |
 | `npm run db:generate` | Generate a migration from schema changes (commit it; CI checks they stay in sync) |
 | `npm run db:migrate` / `npm run db:studio` | Apply migrations, or browse the DB |
+| `npm run db:migrate:deploy` | Run by Vercel on each deploy; refuses any database except `fourteen_questions` |
 
 ## Code map
 

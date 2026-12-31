@@ -6,7 +6,7 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 |---|---|---|---|---|
 | D-01 | The service is free to users. Revenue comes from recommending first-meetup venues, with coupons and paid partner placement | **Accepted** | 2026-12-10 | Q1 |
 | D-02 | Platonic is the main use case and penpal is available at launch. Romance is an option after the beta, behind a flag | **Accepted** | 2026-12-10 | Q2 |
-| D-03 | Rewrite on a fresh scaffold in the same repo; keep a `legacy-2024` branch; port selected UX | Proposed | 2026-12-09 | research/01 §7 |
+| D-03 | Rewrite on a fresh scaffold in the same repo; keep a `legacy-2024` branch; port selected UX | **Accepted** | 2026-12-31 | research/01 §7 |
 | D-04 | Auth: **Clerk** | **Accepted** | 2026-12-11 | Q15 |
 | D-05 | Launch in the founder's own metro area | **Accepted** | 2026-12-10 | Q4 |
 | D-06 | Next.js 16 App Router + Server Actions + typed service layer; no tRPC | Proposed | 2026-12-09 | research/04 §5.2 |
@@ -37,6 +37,7 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 | D-31 | Polarization is measured, not designed for | **Accepted** | 2026-12-11 | Q17 |
 | D-32 | Next.js Cache Components off for the MVP; nearly every page is per-user and Clerk is simpler without it. Revisit for marketing pages | Proposed | 2026-12-12 | M2.1 |
 | D-33 | Biome replaces ESLint and Prettier (`next lint` was removed in Next 16) | Proposed | 2026-12-12 | M2.1 |
+| D-34 | One Neon project (`figmental`) is shared across the founder's experiments to stay on the free plan. This app uses its own `fourteen_questions` database in it. Vercel deploys run migrations and refuse any other database name. Preview and production share the database until there are real users, so an unmerged migration reaches production | **Accepted** (shared project); Proposed (migrate on deploy) | 2026-12-31 | M2.1 |
 
 ---
 
