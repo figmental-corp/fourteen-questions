@@ -2,7 +2,7 @@
 
 > Get to know someone before you know who they are.
 
-Trade fourteen questions with someone nearby. There are no photos, no names and no swiping. Each person writes 7 questions up front. Each question opens a conversation thread. After all 14 are answered, each person chooses privately (penpal or platonic), only the overlap is revealed, and matched pairs get a suggested place for their first meetup.
+Trade fourteen questions with someone new. There are no photos, no names and no swiping. Each person writes 7 questions up front. Each question opens a conversation thread. After all 14 are answered, each person chooses privately (penpal or platonic), only the overlap is revealed, and matched pairs get a suggested place for their first meetup.
 
 **Start here:** [`docs/`](docs/README.md) covers the viability assessment, product brief, experience and technical design, roadmap, and decision log. The README's original "guiding theories" now live in [docs/01-product-brief.md](docs/01-product-brief.md).
 

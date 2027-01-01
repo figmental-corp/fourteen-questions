@@ -14,3 +14,8 @@ test("app routes require sign-in", async ({ page }) => {
   await page.goto("/deck");
   await expect(page).toHaveURL(/sign-in/);
 });
+
+test("onboarding steps require sign-in", async ({ page }) => {
+  await page.goto("/onboarding/location");
+  await expect(page).toHaveURL(/sign-in/);
+});
