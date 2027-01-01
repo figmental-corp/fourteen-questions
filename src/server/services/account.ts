@@ -11,6 +11,7 @@ import {
 } from "~/server/db/schema";
 import { errorName } from "~/server/error-name";
 import type { PhotoStore } from "~/server/photo-store";
+import { endAllQuests } from "./quests";
 
 /**
  * Clear a deleted person's private details. Safe to repeat: the first
@@ -60,6 +61,9 @@ export async function eraseAccount(
       // and removes its own file.
       .returning({ userId: profiles.userId, photoKey: profiles.photoBlobKey });
     if (!erased) throw new Error("Profile missing after upsert");
+
+    // The other people see that these ended. A sealed copy is kept for 90 days (D-27).
+    await endAllQuests(tx, erased.userId, "account_deleted");
 
     const theirQuestions = tx
       .select({ id: questions.id })

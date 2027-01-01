@@ -14,8 +14,8 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const userPrefix = (userId: string) => `${KEY_PREFIX}${userId}:`;
 
-/** For a question's position, or the bio. Includes the person, so two people sharing a phone never see each other's. */
-export function draftKey(userId: string, slot: number | "bio"): string {
+/** For a question's position, the bio, a deck card or a quest's answer. Includes the person, so two people sharing a phone never see each other's. */
+export function draftKey(userId: string, slot: number | string): string {
   return `${userPrefix(userId)}${slot}`;
 }
 
@@ -112,6 +112,23 @@ export function createDraftStore(
         }
       } catch {
         // Storage is blocked, so there is nothing to tidy.
+      }
+    },
+    /** Removes this person's drafts for a card or quest that is over. */
+    forget(userId: string, about: string): void {
+      const own = userPrefix(userId);
+      const matches = (key: string) =>
+        key.startsWith(own) && key.slice(own.length).split(":").includes(about);
+      for (const key of memory.keys()) if (matches(key)) memory.delete(key);
+      try {
+        const storage = getStorage();
+        const keys = Array.from({ length: storage.length }, (_, i) =>
+          storage.key(i),
+        );
+        for (const key of keys)
+          if (key && matches(key)) storage.removeItem(key);
+      } catch {
+        // Storage is blocked, so nothing was stored.
       }
     },
     load(key: string): Draft | null {

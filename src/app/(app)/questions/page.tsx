@@ -44,12 +44,6 @@ export default async function MyQuestionsPage() {
           </li>
         ))}
       </ol>
-      <Link
-        href="/deck"
-        className="mt-4 inline-flex min-h-11 items-center underline underline-offset-4"
-      >
-        Back to your deck
-      </Link>
     </main>
   );
 }

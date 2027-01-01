@@ -99,12 +99,14 @@ Vertical slices, each deployable to a preview.
 - End kindly / Disconnect / Block / Report, each of which removes the quest for both people.
 - Quests inbox (*Your move / Their move / Choosing / Quiet / Closed*), quest view and ion thread view.
 - Nudges from the sweeper.
+- ✅ Built, except the nudges (D-48, D-49).
 - **Exit:** two test users complete 14 ions end to end. Locked sets ignore later edits. Every ending path is covered by E2E tests.
 
 ### M2.5 Deck (1–2 weeks)
 
 - `discovery_pool`, no distance filter yet (D-39), daily materialized deck, weighted random selection.
 - Answer / Save / Hide / Skip / Report on the ported card UI.
+- ✅ A working deck is built: 12 cards a day, answer, skip, hide, report (D-47). Save and weighting are left.
 - **Exit:** with 30 seeded test users spread across zips, every filter and cap holds.
 
 ### M2.6 Reveal & hand-off (2 weeks)

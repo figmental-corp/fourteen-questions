@@ -325,6 +325,29 @@ describe("drafts", () => {
     });
   });
 
+  it("forgets everything about one quest or card, and nothing else", () => {
+    const held = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => held.get(k) ?? null,
+      setItem: (k: string, v: string) => void held.set(k, v),
+      removeItem: (k: string) => void held.delete(k),
+      key: (i: number) => [...held.keys()][i] ?? null,
+      get length() {
+        return held.size;
+      },
+    };
+    const store = createDraftStore(() => storage);
+    const slots = ["answer:q1:2", "reply:q1:1", "reply:q2:1", "card:d.1", 1];
+    for (const slot of [...slots, "card:d.12"]) {
+      store.save(draftKey("me", slot), { text: "hi", libraryId: null });
+    }
+    store.forget("me", "q1");
+    store.forget("me", "d.1");
+    expect([...held.keys()]).toEqual(
+      ["reply:q2:1", 1, "card:d.12"].map((slot) => draftKey("me", slot)),
+    );
+  });
+
   it("drops a draft that is blank or matches the saved text", () => {
     const draft = (text: string) => ({ text, libraryId: null });
     expect(draftToKeep(draft("  "), "")).toBeNull();

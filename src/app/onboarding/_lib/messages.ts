@@ -17,7 +17,15 @@ export function failureMessage(
     case "rate_limited":
       return "Too many tries. Wait a moment and try again.";
     default:
-      return result.message ?? "That didn't work. Please try again.";
+      // A failure with no words of its own carries its code as the message.
+      if (result.message && result.message !== result.error) {
+        return result.message;
+      }
+      return result.error === "not_found"
+        ? "This isn't available any more."
+        : result.error === "conflict"
+          ? "Something changed since you opened this page. Reload it to see the latest."
+          : "That didn't work. Please try again.";
   }
 }
 

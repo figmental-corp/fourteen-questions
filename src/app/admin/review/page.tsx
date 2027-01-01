@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { mutedClass } from "~/app/onboarding/_lib/messages";
 import { isAdmin } from "~/server/admin";
@@ -27,7 +28,15 @@ export default async function ReviewPage() {
           <ReviewCard key={item.id} {...item} />
         ))}
       </ul>
-      <NextBatch label={total === 0 ? "Check again" : "Load more"} />
+      <div className="flex flex-wrap items-center gap-6">
+        <NextBatch label={total === 0 ? "Check again" : "Load more"} />
+        <Link
+          href="/admin/reports"
+          className="mt-6 inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+          Reports
+        </Link>
+      </div>
     </main>
   );
 }

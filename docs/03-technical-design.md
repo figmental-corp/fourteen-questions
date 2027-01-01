@@ -217,6 +217,8 @@ domain_events (append-only), surveys
 
 ### 5.1 Start a quest (Guest answers Host's Q1)
 
+As built: the two `profiles` rows are locked instead of `discovery_pool` (D-47), and messages are delivered as soon as they pass the built-in checks (D-49).
+
 1. Lock both users' `discovery_pool` rows in a consistent order with `FOR UPDATE`.
 2. Re-check the conditions:
    - the Guest is phone-verified and has a free slot;
@@ -255,6 +257,8 @@ Any participant can reply in any **answered** ion while the quest is `open` or `
 The UI shows the "Loving the conversation? Ion N is waiting" prompt when `replies_since_last_answer` crosses a threshold. This is computed in the query, not stored.
 
 ### 5.4 Sweeper (every 15 min, idempotent)
+
+Built so far: a daily private job, `quest-purge`, which hard-deletes ended quests past `safety_purge_at`.
 
 - **Nudges:** pick quests where `next_nudge_at <= now()`. Send the day-2 or day-5 nudge (with End kindly), or mark the quest *Quiet* at day 7+. Advance `next_nudge_at` and lower `responsiveness` for long waits. **There is no auto-close** (D-11).
 - **Choice timeouts:** resolve `choosing` past `choice_deadline_at` (a missing choice counts as none).

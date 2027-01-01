@@ -12,6 +12,8 @@ import { createTestDb } from "../helpers/db";
 import { memoryPhotoStore } from "../helpers/photo-store";
 
 vi.mock("server-only", () => ({}));
+// Erasing an account ends its quests, which pulls in action.ts and the real database.
+vi.mock("~/server/auth", () => ({ getViewer: vi.fn() }));
 const { profiles } = await import("~/server/db/schema");
 const { cleanUpPhotos } = await import("~/server/services/photo-cleanup");
 

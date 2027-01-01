@@ -307,15 +307,23 @@ export function blockReason(text: string): BlockReason | null {
   const length = questionLength(text);
   if (length < QUESTION_MIN) return "too_short";
   if (length > QUESTION_MAX) return "too_long";
+  return contentReason(text);
+}
 
+/** The rules that are not about length. Also used for messages. */
+export function contentReason(
+  text: string,
+): Exclude<BlockReason, "too_short" | "too_long"> | null {
   const spaced = matchReason(forMatching(text, " "));
   if (spaced) return spaced;
   const deleted = forMatching(text, "");
   return matchReason(deleted);
 }
 
-/** The rules that are not about length, run on one form of the text. */
-function matchReason(m: string): BlockReason | null {
+/** Runs the content rules on one form of the text. */
+function matchReason(
+  m: string,
+): Exclude<BlockReason, "too_short" | "too_long"> | null {
   if (EMAIL.test(m)) return "contact";
   if (LINK_SCHEME.test(m) || LINK_DOMAIN.test(m) || LINK_SHORT.test(m))
     return "link";

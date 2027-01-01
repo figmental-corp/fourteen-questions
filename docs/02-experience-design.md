@@ -86,7 +86,7 @@ OPEN ── all 14 ions answered ──► CHOOSING ── overlap ≠ ∅ ─�
 1. **Hard filters:**
    - **Mutual radius (D-24), off for now (D-39):** the distance between the two zip-code centroids is within *both* users' travel radius.
    - Not yourself, not hidden or blocked in either direction, never paired before.
-   - The author has been active in the last 7 days, has capacity, and their intro question hasn't been sent back for a change (D-45).
+   - The author has been active in the last 30 days (D-47), has capacity, and their intro question hasn't been sent back for a change (D-45).
 2. **Weighted random** within those filters: exposure fairness × responsiveness × newcomer boost × variety. Not ranked by similarity. Surprise is the point.
 3. **About 12 cards a day.** When they run out: "That's everyone for today. New questions tomorrow." No padding, no fake users.
 4. **Card actions:**
@@ -94,7 +94,7 @@ OPEN ── all 14 ions answered ──► CHOOSING ── overlap ≠ ∅ ─�
    | Action | What it does |
    |---|---|
    | **Answer** | Opens the composer. Your answer goes to the author along with your own Q1, and it uses a slot. |
-   | **Save** | Private, up to 10, expires after 14 days. |
+   | **Save** | Later (D-48). Private, up to 10, expires after 14 days. |
    | **Hide** | Hides that author forever. |
    | **Skip** | The card may return later. |
    | **Report** | Hides the author and files a report. |
@@ -159,6 +159,8 @@ After a match, the app's job is to get these two people together and then step a
 6. **After the hand-off:** the connection stays listed under *Connections* (name, photo, contact). It can be removed at any time, and a block revokes the other person's view of your profile. Then the app invites you back: "Ready for another quest?"
 
 ## 10. Ending, blocking, reporting (D-27)
+
+The screens offer only **End** (or **Pass**) and **Report**, with no farewell note (D-48). A quest the other person ended can still be reported while the sealed copy lasts, so ending one is not a way to avoid a report. The table is the original design.
 
 | Action | Effect |
 |---|---|
