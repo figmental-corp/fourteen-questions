@@ -10,7 +10,7 @@ const EXAMPLES = [
   },
 ];
 
-/** The founder's wording. Only spelling and spacing may change. */
+/** The four examples are the founder's wording: only spelling and spacing may change. */
 export function Guide({ open }: { open: boolean }) {
   return (
     <details open={open} className="group">
@@ -33,6 +33,11 @@ export function Guide({ open }: { open: boolean }) {
           </div>
         ))}
       </dl>
+      <p className="pb-4 pl-5">
+        Hoping to find someone to do something with? Name it. &ldquo;What was
+        your favorite D&amp;D campaign?&rdquo; quickly finds the people who
+        play.
+      </p>
     </details>
   );
 }

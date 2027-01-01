@@ -20,6 +20,7 @@ export const CATEGORIES = [
   { value: "memory", label: "Memory" },
   { value: "imagination", label: "Imagination" },
   { value: "craft", label: "Craft" },
+  { value: "shared", label: "Shared interests" },
 ];
 
 export const DEPTHS = [

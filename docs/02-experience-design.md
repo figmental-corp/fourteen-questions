@@ -108,7 +108,8 @@ Welcome → 18+ date of birth → phone verification (D-13) → zip code
 ```
 
 - **Writing the 7 questions:** one question per screen, with a progress indicator (1/7…7/7) and an autosaved draft.
-  - **Starter library:** browse by category (playful, curiosity, values, memory, imagination, craft) and depth. Tap a question to use it as-is or edit it.
+  - **Starter library:** browse by category (playful, curiosity, values, memory, imagination, craft, shared interests) and depth. Tap a question to use it as-is or edit it.
+  - **Specific questions are encouraged** (D-42). Naming an activity ("What was your favorite D&D campaign?") filters for people who share it. The guide says so, and the library has a *shared interests* category.
   - **The legacy Bad / Good / Better / Best ladder** is ported as the teaching aid.
   - **Advice:** built-in checks flag closed, very short or generic questions and suggest a fix. An AI coach that offers rewrites may come later (D-36).
   - **Hard rejects:** questions asking for identifying details (where you live or work, socials, phone) and links. Sexual content and harassment are caught by moderation review (M2.3), not when saving.
