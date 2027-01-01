@@ -27,6 +27,8 @@ export async function loadZcta(query) {
     "select count(*)::int as n from zcta",
     [],
   );
+  // The count check won't notice changed coordinates with the same row count:
+  // compare a checksum when the data is next refreshed.
   if (counted[0].n === rows.length) return 0;
 
   await query(

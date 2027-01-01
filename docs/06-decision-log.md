@@ -43,6 +43,7 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 | D-37 | **Activity partner** joins penpal and platonic as a choice at the reveal. Onboarding doesn't ask, and decks show people whatever they want, because there will be few people at first. Two people may finish with no overlap. Activity-partner and friend matches both get first-meetup place suggestions; penpal-only matches get the contact swap. A connection-type filter is a later option | **Accepted** | 2027-01-01 | M2.2 |
 | D-38 | Interests are an optional part of the private profile, not an onboarding step | **Accepted** | 2027-01-01 | M2.2 |
 | D-39 | Decks are not limited by distance at first, so they aren't empty while there are few people. Onboarding still asks for a zip, for meeting suggestions and to turn the limit on later without asking again. Costs: some pairs will live too far apart to meet, and fewer meetups means less venue revenue and a weaker meetup metric (D-19) until the limit is on | **Accepted** | 2027-01-01 | M2.2 |
+| D-40 | Under-18s confirm their age, are then blocked with the account kept (`status = ineligible`), and the birth date is not stored. Deleting an account erases private details and keeps a tombstone row. Consequence: a blocked person who deletes their Clerk account could register again, so Clerk self-deletion should be off until an in-app deletion flow exists (founder to confirm the setting; not yet changed) | Proposed | 2027-01-01 | M2.2 |
 
 ---
 

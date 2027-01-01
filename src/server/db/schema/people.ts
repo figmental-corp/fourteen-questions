@@ -14,7 +14,7 @@ import {
 import { createdAt, id, ts, updatedAt } from "./_common";
 import { accountStatus, connectionType } from "./enums";
 
-/** US ZCTA centroids (static seed from Census data). Used for radius matching only. */
+/** US ZCTA centroids (static seed from Census data). Used to suggest meeting places; there is no distance limit for now (D-39). */
 export const zcta = pgTable("zcta", {
   zip: char({ length: 5 }).primaryKey(),
   lat: real().notNull(),

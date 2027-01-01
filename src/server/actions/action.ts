@@ -82,14 +82,34 @@ export function action<S extends z.ZodType, T>(
 /**
  * Drizzle's query errors carry the bound parameters (birth date, zip, message
  * text) in their message, `params`, `query` and `cause`. Keep only the class
- * name and Postgres error code, which help debugging without leaking values.
+ * name, the Postgres error code and the original stack frames (no message
+ * text), so unexpected errors can still be traced.
  */
 function sanitizeError(e: unknown): Error {
   const name = e instanceof Error ? e.constructor.name : typeof e;
   const code = findPgCode(e);
-  return new Error(
+  const safe = new Error(
     `Server action failed (${name}${code ? `, code ${code}` : ""})`,
   );
+  safe.stack = `${safe.name}: ${safe.message}${safeFrames(e)}`;
+  return safe;
+}
+
+/**
+ * The stack is "<name>: <message>" followed by frames, and a multi-line
+ * message can contain user text shaped like a frame. Strip the exact header
+ * first; if it isn't there, the layout is unknown, so keep no frames.
+ */
+function safeFrames(e: unknown): string {
+  if (!(e instanceof Error) || typeof e.stack !== "string") return "";
+  const header = `${e.name}: ${e.message}`;
+  if (!e.stack.startsWith(header)) return "";
+  return e.stack
+    .slice(header.length)
+    .split("\n")
+    .filter((line) => /^\s+at /.test(line))
+    .map((line) => `\n${line}`)
+    .join("");
 }
 
 function findPgCode(e: unknown): string | undefined {

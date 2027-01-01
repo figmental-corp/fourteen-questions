@@ -42,5 +42,13 @@ describe("loadZcta", () => {
     expect(await loadZcta(t.query)).toBe(33791);
     const { rows } = await t.query("select lat from zcta where zip = '11216'");
     expect(rows[0].lat).toBeCloseTo(40.6808, 3);
+    const { rows: back } = await t.query(
+      "select count(*)::int as n from zcta where zip = '00601'",
+    );
+    expect(back[0].n).toBe(1);
+    const { rows: total } = await t.query(
+      "select count(*)::int as n from zcta",
+    );
+    expect(total[0].n).toBe(33791);
   });
 });

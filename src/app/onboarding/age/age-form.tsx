@@ -18,6 +18,8 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
   const inputId = useId();
   const errorId = useId();
   const questionRef = useRef<HTMLHeadingElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
+  const refocusDate = useRef(false);
   const [birthDate, setBirthDate] = useState("");
   const [age, setAge] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +27,10 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
 
   useEffect(() => {
     if (age !== null) questionRef.current?.focus();
+    if (age === null && refocusDate.current) {
+      refocusDate.current = false;
+      dateRef.current?.focus();
+    }
   }, [age]);
 
   if (confirmed) {
@@ -71,6 +77,7 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
         router.push("/onboarding");
         return;
       }
+      refocusDate.current = true;
       setAge(null);
       setError(failureMessage(result, "birthDate"));
     } catch {
@@ -109,6 +116,7 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
             className={secondaryButtonClass}
             disabled={pending}
             onClick={() => {
+              refocusDate.current = true;
               setAge(null);
               setError(null);
             }}
@@ -128,6 +136,7 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
       {/* No name attribute: the value must never be able to reach a URL. */}
       <input
         id={inputId}
+        ref={dateRef}
         type="date"
         required
         autoComplete="bday"

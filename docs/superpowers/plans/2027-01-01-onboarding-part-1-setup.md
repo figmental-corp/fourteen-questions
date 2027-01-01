@@ -170,4 +170,4 @@ expect(await loadZcta(query)).toBe(0); // safe to re-run
 
 - [ ] **Step 1:** With the founder's OK, push and open the pull request. Wait for green checks, and confirm the deploy log or a working zip save shows the data loaded.
 - [ ] **Step 2:** With Clerk test accounts, check: full run; close the browser after age and resume at location; `11216-1234`; unknown zip; under-18 attempt, then returning and trying `/onboarding/location`; opening `/onboarding/done` too early; keyboard only; phone width.
-- [ ] **Step 3:** Ask the founder to delete a test account in Clerk and confirm the webhook delivery shows success. Update the roadmap.
+- [ ] **Step 3:** Ask the founder to delete a test account in Clerk. A webhook "success" proves nothing, because the old production handler also returns 200. Check the row itself: birth date and zip are null and status is `deleted`. Also confirm which deployment the Clerk webhook endpoint targets (preview or production). Update the roadmap.

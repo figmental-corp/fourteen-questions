@@ -6,7 +6,7 @@ import Link from "next/link";
 const steps = [
   {
     title: "Ask & Answer",
-    body: "Write the 7 questions you'd ask to really get to know someone. Answer the first question of people who are looking for the same thing, and they'll answer yours.",
+    body: "Write the 7 questions you'd ask to really get to know someone. Answer the first question of someone new, and they'll answer yours.",
   },
   {
     title: "Gradual Reveal",

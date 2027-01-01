@@ -10,7 +10,7 @@ const { domainEvents, profiles, zcta } = await import("~/server/db/schema");
 const { ensureProfile, nextStep, saveBirthDate, saveZip, zipSchema } =
   await import("~/server/services/onboarding");
 
-// 2027-01-01 noon UTC is still 2027-01-01 in Los Angeles.
+// 20:00 UTC is noon on 2027-01-01 in Los Angeles.
 const NOW = new Date("2027-01-01T20:00:00Z");
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -48,7 +48,7 @@ describe("nextStep", () => {
 });
 
 describe("ensureProfile", () => {
-  it("is idempotent under concurrent calls", async () => {
+  it("is idempotent for repeat calls", async () => {
     const id = `clerk_race_${Math.random()}`;
     const [a, b] = await Promise.all([
       ensureProfile(t.db, id),
@@ -109,11 +109,41 @@ describe("saveBirthDate", () => {
     expect(JSON.stringify(await eventsFor(v.userId))).not.toContain("2010");
   });
 
-  it("is exactly 18 on the birthday", async () => {
+  it("is eligible exactly on the 18th birthday", async () => {
     const v = await newUser();
-    expect(await saveBirthDate(t.db, v.userId, "2008-12-31", NOW)).toBe(
+    expect(await saveBirthDate(t.db, v.userId, "2009-01-01", NOW)).toBe(
       "eligible",
     );
+  });
+
+  it("is ineligible the day before the 18th birthday", async () => {
+    const v = await newUser();
+    expect(await saveBirthDate(t.db, v.userId, "2009-01-02", NOW)).toBe(
+      "ineligible",
+    );
+  });
+
+  it("uses the Los Angeles date, not the UTC date", async () => {
+    // 07:59 UTC is still 2026-12-31 in Los Angeles: not yet 18.
+    const before = await newUser();
+    expect(
+      await saveBirthDate(
+        t.db,
+        before.userId,
+        "2009-01-01",
+        new Date("2027-01-01T07:59:00Z"),
+      ),
+    ).toBe("ineligible");
+    // 08:00 UTC is midnight on 2027-01-01 in Los Angeles: 18.
+    const after = await newUser();
+    expect(
+      await saveBirthDate(
+        t.db,
+        after.userId,
+        "2009-01-01",
+        new Date("2027-01-01T08:00:00Z"),
+      ),
+    ).toBe("eligible");
   });
 
   it("refuses a second date", async () => {
@@ -130,13 +160,13 @@ describe("saveBirthDate", () => {
     await saveBirthDate(t.db, v.userId, "2010-06-15", NOW);
     await expect(
       saveBirthDate(t.db, v.userId, "1990-05-05", NOW),
-    ).rejects.toBeInstanceOf(ActionFailure);
+    ).rejects.toMatchObject({ error: "conflict" });
     const p = await profileOf(v.userId);
     expect(p.status).toBe("ineligible");
     expect(p.birthDate).toBeNull();
   });
 
-  it("lets only one of two simultaneous attempts win", async () => {
+  it("accepts only the first of two conflicting submissions", async () => {
     const v = await newUser();
     const results = await Promise.allSettled([
       saveBirthDate(t.db, v.userId, "2010-06-15", NOW),

@@ -18,6 +18,16 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
+function boomWithFrameLikeMessage(): never {
+  throw new Error("bad\n    at 1990-01-01\n    at zip 11216 (x:1:1)");
+}
+
+function boomWithForeignStack(): never {
+  const e = new Error("secret 1990-01-01");
+  e.stack = `Error: something else\n    at 1990-01-01\n    at boomWithForeignStack (x:1:1)`;
+  throw e;
+}
+
 describe("action()", () => {
   it("does not leak private values from database failures", async () => {
     const viewer = await ensureProfile(t.db, "clerk_leak");
@@ -61,6 +71,29 @@ describe("action()", () => {
     }
     expect(err.message).toContain("23503");
     expect(err.cause).toBeUndefined();
+  });
+
+  it("keeps stack frames but no message text, even if the message mimics a frame", async () => {
+    getViewer.mockResolvedValue({ status: "active", onboardedAt: new Date() });
+    const fn = action(z.object({}), async () => boomWithFrameLikeMessage(), {
+      allowNotOnboarded: true,
+    });
+    const err = await fn({}).catch((e) => e);
+    expect(err.stack).toMatch(/\n\s+at /);
+    expect(err.stack).toContain("at boomWithFrameLikeMessage");
+    expect(err.stack).not.toContain("1990-01-01");
+    expect(err.stack).not.toContain("11216");
+    expect(err.stack).not.toContain("bad");
+  });
+
+  it("drops stack frames when the message prefix can't be verified", async () => {
+    getViewer.mockResolvedValue({ status: "active", onboardedAt: new Date() });
+    const fn = action(z.object({}), async () => boomWithForeignStack(), {
+      allowNotOnboarded: true,
+    });
+    const err = await fn({}).catch((e) => e);
+    expect(err.stack).not.toContain("1990-01-01");
+    expect(err.stack).not.toContain("at boomWithForeignStack");
   });
 
   it("still returns ActionFailure as a normal result", async () => {
