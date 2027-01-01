@@ -23,21 +23,24 @@ const isOnboardingRoute = createRouteMatcher(["/onboarding(.*)"]);
 
 type SessionMetadata = { metadata?: { onboarded?: boolean } };
 
-export default clerkMiddleware(async (auth, req) => {
-  if (isPublicRoute(req)) return;
+export default clerkMiddleware(
+  async (auth, req) => {
+    if (isPublicRoute(req)) return;
 
-  const { isAuthenticated, sessionClaims, redirectToSignIn } = await auth();
-  if (!isAuthenticated) return redirectToSignIn({ returnBackUrl: req.url });
+    const { isAuthenticated, sessionClaims, redirectToSignIn } = await auth();
+    if (!isAuthenticated) return redirectToSignIn({ returnBackUrl: req.url });
 
-  const onboarded =
-    (sessionClaims as SessionMetadata | null)?.metadata?.onboarded === true;
-  if (!onboarded && !isOnboardingRoute(req)) {
-    return NextResponse.redirect(new URL("/onboarding", req.url));
-  }
-  if (onboarded && isOnboardingRoute(req)) {
-    return NextResponse.redirect(new URL("/deck", req.url));
-  }
-});
+    const onboarded =
+      (sessionClaims as SessionMetadata | null)?.metadata?.onboarded === true;
+    if (!onboarded && !isOnboardingRoute(req)) {
+      return NextResponse.redirect(new URL("/onboarding", req.url));
+    }
+    if (onboarded && isOnboardingRoute(req)) {
+      return NextResponse.redirect(new URL("/deck", req.url));
+    }
+  },
+  { signInUrl: "/sign-in", signUpUrl: "/sign-up" },
+);
 
 export const config = {
   matcher: [
