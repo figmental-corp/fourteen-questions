@@ -37,6 +37,7 @@ Onboarding needs the zip data and the starter questions, and `npm run db:migrate
    `src/proxy.ts` reads `metadata.onboarded` from the token to run the onboarding redirect without a database call.
 3. **Webhooks:** add an endpoint at `https://<host>/api/webhooks/clerk` subscribed to `user.created` and `user.deleted`. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`. For local development, use a tunnel (for example `ngrok http 3000`).
 4. Enable **phone number** as a sign-up identifier and require verification (D-13).
+5. To make someone a reviewer, open them under **Users** and set their public metadata to include `"role": "admin"`, keeping what is already there. They can then open `/admin/review`.
 
 ### Photo storage (one time)
 

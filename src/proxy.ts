@@ -22,6 +22,8 @@ const isPublicRoute = createRouteMatcher([
   "/api/jobs(.*)",
 ]);
 const isOnboardingRoute = createRouteMatcher(["/onboarding(.*)"]);
+/** Reviewers needn't be members. The page and its actions check the role. */
+const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
 
 type SessionMetadata = { metadata?: { onboarded?: boolean } };
 
@@ -34,7 +36,7 @@ export default clerkMiddleware(
 
     const onboarded =
       (sessionClaims as SessionMetadata | null)?.metadata?.onboarded === true;
-    if (!onboarded && !isOnboardingRoute(req)) {
+    if (!onboarded && !isOnboardingRoute(req) && !isAdminRoute(req)) {
       return NextResponse.redirect(new URL("/onboarding", req.url));
     }
     if (onboarded && isOnboardingRoute(req)) {

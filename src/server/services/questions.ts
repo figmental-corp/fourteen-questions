@@ -82,6 +82,7 @@ export async function saveQuestion(
       .select({
         status: profiles.status,
         zip: profiles.zip,
+        onboardedAt: profiles.onboardedAt,
       })
       .from(profiles)
       .where(eq(profiles.userId, userId))
@@ -146,14 +147,25 @@ export async function saveQuestion(
         .set({ isCurrent: false, supersededAt: sql`now()` })
         .where(eq(questions.id, existing.id));
     }
-    await tx
-      .insert(questions)
-      .values({ userId, position, text, source, libraryId });
-
-    await recordEvent(tx, {
-      name: "onboarding_step_completed",
+    await tx.insert(questions).values({
       userId,
-      props: { step: "question", position },
+      position,
+      text,
+      source,
+      libraryId,
+      // Library wording is already checked; anything else waits for review.
+      modStatus: source === "library" ? "approved" : "pending",
     });
+
+    await recordEvent(
+      tx,
+      profile.onboardedAt
+        ? { name: "question_edited", userId, props: { position } }
+        : {
+            name: "onboarding_step_completed",
+            userId,
+            props: { step: "question", position },
+          },
+    );
   });
 }
