@@ -9,10 +9,11 @@ import {
   NETWORK_MESSAGE,
   secondaryButtonClass,
 } from "~/app/onboarding/_lib/messages";
+import { cleanLine } from "~/lib/profile";
 import { CONTACT_MAX } from "~/lib/reveal";
 import { submitContact } from "~/server/actions/reveal";
 
-/** Render with key={saved}, so the box follows what was saved. */
+/** What is typed stays put when the page refreshes around it. */
 export function ContactForm({
   connectionId,
   firstName,
@@ -39,7 +40,8 @@ export function ContactForm({
     setError(null);
     try {
       const result = await submitContact({ connectionId, contact: text });
-      if (!result.ok) setError(failureMessage(result, "contact"));
+      if (result.ok) setText(cleanLine(text));
+      else setError(failureMessage(result, "contact"));
     } catch {
       setError(NETWORK_MESSAGE);
     }
@@ -82,9 +84,9 @@ export function ContactForm({
         >
           {pending ? "Saving…" : saved ? "Save change" : "Share it"}
         </button>
-        {saved && text === saved && (
-          <output className={`text-sm ${mutedClass}`}>Shared</output>
-        )}
+        <output className={`text-sm ${mutedClass}`}>
+          {saved && text === saved && !pending ? "Shared" : ""}
+        </output>
       </div>
     </form>
   );

@@ -49,7 +49,7 @@ export const quests = pgTable(
     endedAt: ts(),
     endedBy: uuid().references(() => profiles.userId),
     endReason: endReason(),
-    /** D-27: set on end/block/report: hidden from BOTH users immediately. */
+    /** D-27: hidden from BOTH people from this time. In the future only for closed_no_match (D-26). */
     removedFromViewAt: ts(),
     /** Sealed safety copy is hard-deleted after this (90d; extended while a report is open). */
     safetyPurgeAt: ts(),

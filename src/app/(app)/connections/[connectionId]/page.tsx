@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { z } from "zod";
-import { mutedClass } from "~/app/onboarding/_lib/messages";
+import {
+  mutedClass,
+  secondaryButtonClass,
+} from "~/app/onboarding/_lib/messages";
 import { describeTypes } from "~/lib/reveal";
 import { db } from "~/server/db";
 import { getConnection } from "~/server/services/reveal";
@@ -23,7 +25,20 @@ export default async function ConnectionPage({
   const connection = id.success
     ? await getConnection(db(), viewer.userId, id.data)
     : null;
-  if (!connection) notFound();
+  // The same words for one that ended and one that was never theirs.
+  if (!connection) {
+    return (
+      <main className="flex flex-1 flex-col items-center justify-center p-4 text-center">
+        <h1 className="text-2xl font-bold">This connection has ended</h1>
+        <p className={`mt-2 max-w-sm ${mutedClass}`}>
+          If something was wrong, you can still report it from your quests.
+        </p>
+        <Link href="/quests" className={`${secondaryButtonClass} mt-4`}>
+          Go to your quests
+        </Link>
+      </main>
+    );
+  }
   const { person } = connection;
   const facts = [person.age, person.pronouns, person.city].filter(Boolean);
 
@@ -72,7 +87,6 @@ export default async function ConnectionPage({
           )}
         </p>
         <ContactForm
-          key={connection.myContact}
           connectionId={connection.id}
           firstName={person.firstName}
           saved={connection.myContact}

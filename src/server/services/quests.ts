@@ -202,7 +202,12 @@ export async function startQuest(
  */
 const visible = or(
   isNull(quests.removedFromViewAt),
-  gt(quests.removedFromViewAt, sql`now()`),
+  // Only then: now() is when a transaction began, so a quest that ended while
+  // this one waited for its lock would otherwise look like one of these.
+  and(
+    eq(quests.state, "closed_no_match"),
+    gt(quests.removedFromViewAt, sql`now()`),
+  ),
 );
 
 /** Locks a quest the person is in and can still see, or "not_found". */
@@ -581,26 +586,19 @@ export async function getQuest(
   questId: string,
 ): Promise<QuestView | null> {
   if (!UUID.test(questId)) return null;
-  const [quest] = await db
-    .select()
+  // One statement, so the parts can't disagree while the other person acts.
+  const [row] = await db
+    .select({
+      quest: quests,
+      chosen: sql<boolean>`exists (select 1 from connection_choices c
+        where c.quest_id = quests.id and c.user_id = ${userId})`,
+      connectionId: sql<string | null>`(select c.id from connections c
+        where c.quest_id = quests.id and c.status = 'active')`,
+    })
     .from(quests)
     .where(and(eq(quests.id, questId), isParticipant(userId), visible));
-  if (!quest) return null;
-  const [mine] = await db
-    .select({ at: connectionChoices.sealedAt })
-    .from(connectionChoices)
-    .where(
-      and(
-        eq(connectionChoices.questId, quest.id),
-        eq(connectionChoices.userId, userId),
-      ),
-    );
-  const [connection] = await db
-    .select({ id: connections.id })
-    .from(connections)
-    .where(
-      and(eq(connections.questId, quest.id), eq(connections.status, "active")),
-    );
+  if (!row) return null;
+  const { quest, chosen, connectionId } = row;
   const isHost = quest.hostId === userId;
   const asked = await db
     .select({
@@ -627,10 +625,10 @@ export async function getQuest(
           ? "closed"
           : quest.state !== "choosing"
             ? "open"
-            : mine
+            : chosen
               ? "chosen"
               : "choose",
-    connectionId: connection?.id ?? null,
+    connectionId,
     myMove: quest.waitingOn === userId ? quest.answeredCount + 1 : null,
     canPass: isHost && quest.state === "open" && quest.answeredCount === 1,
     ions: asked.map((ion) => ({
@@ -693,7 +691,8 @@ export async function markRead(
           where q.id = ${input.questId}
           and ${input.upTo ? sql`i.ordinal = ${input.ordinal}` : sql`i.ordinal <= ${input.ordinal}`}
           and ${userId}::uuid in (q.host_id, q.guest_id) 
-          and (q.removed_from_view_at is null or q.removed_from_view_at > now()))`,
+          and (q.removed_from_view_at is null
+            or (q.state = 'closed_no_match' and q.removed_from_view_at > now())))`,
       ),
     );
 }

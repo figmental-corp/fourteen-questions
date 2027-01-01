@@ -70,7 +70,8 @@ export async function reportQuest(
       .where(eq(connections.questId, questId));
     if (
       quest.removedFromViewAt === null ||
-      quest.removedFromViewAt > new Date()
+      (quest.state === "closed_no_match" &&
+        quest.removedFromViewAt > new Date())
     ) {
       await endQuest(tx, reporterId, questId, "report");
     } else {

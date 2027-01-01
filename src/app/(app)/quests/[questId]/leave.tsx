@@ -34,8 +34,8 @@ export function Leave({
 }: {
   userId: string;
   questId: string;
-  /** What leaving is called here. Null leaves only Report. */
-  leave: keyof typeof WORDS | null;
+  /** What leaving is called here. */
+  leave: keyof typeof WORDS;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState<"end" | "report" | null>(null);
@@ -73,7 +73,7 @@ export function Leave({
       />
     );
   }
-  if (asking === "end" && leave) {
+  if (asking === "end") {
     return (
       <div>
         <p className="font-medium">{WORDS[leave].ask}</p>
@@ -110,15 +110,13 @@ export function Leave({
   }
   return (
     <div className="flex gap-6">
-      {leave && (
-        <button
-          type="button"
-          className={linkClass}
-          onClick={() => setAsking("end")}
-        >
-          {WORDS[leave].open}
-        </button>
-      )}
+      <button
+        type="button"
+        className={linkClass}
+        onClick={() => setAsking("end")}
+      >
+        {WORDS[leave].open}
+      </button>
       <button
         type="button"
         className={linkClass}

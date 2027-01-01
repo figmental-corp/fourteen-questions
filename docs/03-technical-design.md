@@ -313,7 +313,7 @@ send → L0 zod/length → L1 deterministic (PII: phone incl. obfuscated, email,
 ## 7. Security & privacy
 
 - **Authorization:**
-  - Quest, ion and message access requires being a participant, and `removed_from_view_at IS NULL`.
+  - Quest, ion and message access requires being a participant, and `removed_from_view_at` being null, or still ahead for `closed_no_match` (readable for 30 days, D-26). Use `visible` in `quests.ts`.
   - Profile access requires an active connection.
   - Deck responses carry an opaque card token and the Q1 text only. **They never include the author's ID, distance or zip.**
 - **Location privacy:**
