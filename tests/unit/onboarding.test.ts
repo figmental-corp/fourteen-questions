@@ -6,9 +6,18 @@ vi.mock("server-only", () => ({}));
 // action.ts imports getViewer, which would load env and the real database.
 vi.mock("~/server/auth", () => ({ getViewer: vi.fn() }));
 const { ActionFailure } = await import("~/server/actions/action");
-const { domainEvents, profiles, zcta } = await import("~/server/db/schema");
-const { ensureProfile, nextStep, saveBirthDate, saveZip, zipSchema } =
-  await import("~/server/services/onboarding");
+const { domainEvents, profiles, questions, zcta } = await import(
+  "~/server/db/schema"
+);
+const {
+  ensureProfile,
+  getProgress,
+  nextStep,
+  saveBirthDate,
+  saveZip,
+  zipSchema,
+} = await import("~/server/services/onboarding");
+const { saveQuestion } = await import("~/server/services/questions");
 
 // 20:00 UTC is noon on 2027-01-01 in Los Angeles.
 const NOW = new Date("2027-01-01T20:00:00Z");
@@ -40,10 +49,84 @@ const profileOf = async (userId: string) => {
 };
 
 describe("nextStep", () => {
-  it("walks age, location, done", () => {
-    expect(nextStep({ birthDate: null, zip: null })).toBe("age");
-    expect(nextStep({ birthDate: "1990-01-01", zip: null })).toBe("location");
-    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" })).toBe("done");
+  const all = [1, 2, 3, 4, 5, 6, 7];
+  it("walks age, location, questions, done", () => {
+    expect(nextStep({ birthDate: null, zip: null }, [])).toBe("age");
+    expect(nextStep({ birthDate: "1990-01-01", zip: null }, [])).toBe(
+      "location",
+    );
+    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" }, [])).toBe(
+      "questions",
+    );
+    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" }, [1, 2])).toBe(
+      "questions",
+    );
+    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" }, all)).toBe(
+      "done",
+    );
+  });
+});
+
+describe("getProgress", () => {
+  const texts = [
+    "What did you love doing as a kid?",
+    "Which place has surprised you most?",
+    "What is a small habit you are proud of?",
+    "Who taught you something you still use?",
+    "What would you build with a free month?",
+    "What is the best meal you ever cooked?",
+    "Where would you go for a perfect quiet day?",
+  ];
+  const located = async () => {
+    const u = await newUser();
+    await saveBirthDate(t.db, u.userId, "1990-01-01", NOW);
+    await saveZip(t.db, u.userId, "11216");
+    return profileOf(u.userId);
+  };
+  const save = async (userId: string, position: number) =>
+    saveQuestion(t.db, userId, { position, text: texts[position - 1] ?? "" });
+
+  it("sends a person with no zip to location", async () => {
+    const u = await newUser();
+    await saveBirthDate(t.db, u.userId, "1990-01-01", NOW);
+    expect(await getProgress(t.db, await profileOf(u.userId))).toEqual({
+      step: "location",
+      question: null,
+    });
+  });
+
+  it("points at the first missing question, then done after seven", async () => {
+    const u = await located();
+    expect(await getProgress(t.db, u)).toEqual({
+      step: "questions",
+      question: 1,
+    });
+    for (const position of [1, 2, 3]) await save(u.userId, position);
+    expect(await getProgress(t.db, u)).toEqual({
+      step: "questions",
+      question: 4,
+    });
+    for (const position of [4, 5, 6, 7]) await save(u.userId, position);
+    expect(await getProgress(t.db, u)).toEqual({
+      step: "done",
+      question: null,
+    });
+  });
+
+  it("reports the first missing position when positions 1, 2 and 4 are saved", async () => {
+    const u = await located();
+    await save(u.userId, 1);
+    await save(u.userId, 2);
+    // Position 4 cannot be saved around a gap, so place the row directly.
+    await t.db.insert(questions).values({
+      userId: u.userId,
+      position: 4,
+      text: texts[3] ?? "",
+    });
+    expect(await getProgress(t.db, u)).toEqual({
+      step: "questions",
+      question: 3,
+    });
   });
 });
 

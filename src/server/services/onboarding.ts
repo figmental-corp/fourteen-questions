@@ -7,8 +7,9 @@ import type { Viewer } from "~/server/auth";
 import type { Db } from "~/server/db";
 import { profiles, zcta } from "~/server/db/schema";
 import { recordEvent } from "./analytics";
+import { currentQuestions, QUESTION_COUNT } from "./questions";
 
-export type OnboardingStep = "age" | "location" | "done";
+export type OnboardingStep = "age" | "location" | "questions" | "done";
 
 /** A five-digit zip, optionally with a +4 suffix, normalized to five digits. */
 export const zipSchema = z
@@ -17,10 +18,38 @@ export const zipSchema = z
   .regex(/^\d{5}(-\d{4})?$/, "Enter a 5-digit zip code.")
   .transform((zip) => zip.slice(0, 5));
 
-export function nextStep(p: Pick<Viewer, "birthDate" | "zip">): OnboardingStep {
+/** The lowest position from 1 to 7 not in `positions`, or null when all seven are saved. */
+export function firstMissingPosition(positions: number[]): number | null {
+  for (let i = 1; i <= QUESTION_COUNT; i++) {
+    if (!positions.includes(i)) return i;
+  }
+  return null;
+}
+
+/** Pure: the first incomplete step, given the saved data and the positions of current questions. */
+export function nextStep(
+  p: Pick<Viewer, "birthDate" | "zip">,
+  positions: number[],
+): OnboardingStep {
   if (!p.birthDate) return "age";
   if (!p.zip) return "location";
+  if (firstMissingPosition(positions) !== null) return "questions";
   return "done";
+}
+
+/** The first incomplete step, and for "questions" the first missing position. */
+export async function getProgress(
+  db: Db,
+  viewer: Pick<Viewer, "userId" | "birthDate" | "zip">,
+): Promise<{ step: OnboardingStep; question: number | null }> {
+  const positions = (await currentQuestions(db, viewer.userId)).map(
+    (q) => q.position,
+  );
+  const step = nextStep(viewer, positions);
+  return {
+    step,
+    question: step === "questions" ? firstMissingPosition(positions) : null,
+  };
 }
 
 /** Insert the profile row, or return the existing one. Records signup_completed only on insert. */
