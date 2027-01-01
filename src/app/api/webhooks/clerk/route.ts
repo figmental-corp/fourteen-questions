@@ -21,6 +21,8 @@ export async function POST(req: NextRequest) {
   if (evt.type === "user.created") {
     const clerkUserId = evt.data.id;
     const row = await ensureProfile(db(), clerkUserId);
+    // Deleted before this event arrived (or a retry after deletion): leave it.
+    if (row.status === "deleted") return new Response("ok");
     const clerk = await clerkClient();
     // Leave `onboarded` unset (treated as false): a redelivered event must not
     // reset someone who has already finished onboarding.

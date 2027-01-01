@@ -67,6 +67,20 @@ describe("ensureProfile", () => {
   });
 });
 
+describe("ensureProfile after deletion", () => {
+  it("returns the deleted row and records no signup", async () => {
+    const id = `clerk_gone_${Math.random()}`;
+    await t.db
+      .insert(profiles)
+      .values({ clerkUserId: id, status: "deleted", deletedAt: new Date() });
+    const v = await ensureProfile(t.db, id);
+    expect(v.status).toBe("deleted");
+    expect(
+      (await eventsFor(v.userId)).filter((e) => e.name === "signup_completed"),
+    ).toHaveLength(0);
+  });
+});
+
 describe("saveBirthDate", () => {
   it("stores an adult's date and records a bare step event", async () => {
     const v = await newUser();
