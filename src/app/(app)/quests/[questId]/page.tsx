@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { mutedClass } from "~/app/onboarding/_lib/messages";
+import { mutedClass, primaryButtonClass } from "~/app/onboarding/_lib/messages";
 import { ION_COUNT } from "~/lib/quest";
 import { db } from "~/server/db";
-import { getQuest, type QuestView } from "~/server/services/quests";
+import { canReply, getQuest, type QuestView } from "~/server/services/quests";
 import { AutoRefresh } from "../../_lib/auto-refresh";
 import { requireMember } from "../../_member";
 import { MarkRead } from "./[ordinal]/mark-read";
 import { AnswerBox } from "./answer-box";
+import { Choose } from "./choose";
 import { Ended } from "./ended";
 import { Leave } from "./leave";
 
@@ -47,14 +48,18 @@ export default async function QuestPage({
         />
       </div>
 
-      {quest.finished && (
-        <section className="mt-6 rounded-2xl border border-black/10 p-5 dark:border-white/10">
-          <h2 className="text-xl font-bold">Fourteen questions. Done.</h2>
-          <p className={`mt-2 ${mutedClass}`}>
-            Next, you&apos;ll each choose in private whether to stay in touch.
-            We&apos;re still building that part. Until then, you can keep
-            talking in any question below.
-          </p>
+      {/* Always here, so screen readers hear the result when it arrives. */}
+      <p aria-live="polite" className="sr-only">
+        {STATUS[quest.stage]}
+      </p>
+      {quest.stage !== "open" && (
+        <section className="mt-6 rounded-2xl border-2 border-foreground p-5">
+          <h2 className="text-xl font-bold">
+            {quest.stage === "matched"
+              ? "You both said yes."
+              : "Fourteen questions. Done."}
+          </h2>
+          <Outcome quest={quest} />
         </section>
       )}
       {waiting && quest.myMove && (
@@ -101,11 +106,63 @@ export default async function QuestPage({
         <Leave
           userId={viewer.userId}
           questId={quest.id}
-          canPass={quest.canPass}
+          leave={
+            quest.stage === "matched"
+              ? "remove"
+              : quest.canPass
+                ? "pass"
+                : "end"
+          }
         />
       </div>
     </main>
   );
+}
+
+const STATUS: Record<QuestView["stage"], string> = {
+  open: "",
+  choose: "All fourteen questions are answered. Time to choose.",
+  chosen: "Your answer is sealed.",
+  matched: "You both said yes.",
+  closed: "No shared connection this time.",
+};
+
+function Outcome({ quest }: { quest: QuestView }) {
+  switch (quest.stage) {
+    case "choose":
+      return <Choose questId={quest.id} alias={quest.alias} />;
+    case "chosen":
+      return (
+        <p className={`mt-2 ${mutedClass}`}>
+          Your answer is sealed. When {quest.alias} has chosen too, you&apos;ll
+          both see the result here. Until then, you can keep talking in any
+          question below.
+        </p>
+      );
+    case "matched":
+      return (
+        <>
+          <p className={`mt-2 ${mutedClass}`}>
+            Time to meet the person behind the answers.
+          </p>
+          <Link
+            href={`/connections/${quest.connectionId}`}
+            className={`${primaryButtonClass} mt-4`}
+          >
+            Meet {quest.alias}
+          </Link>
+        </>
+      );
+    case "closed":
+      return (
+        <p className={`mt-2 ${mutedClass}`}>
+          No shared connection this time. Thank you for fourteen great
+          questions. You can read this until 30 days after you finished.
+        </p>
+      );
+    default:
+      return null;
+  }
 }
 
 function AnsweredIon({
@@ -134,7 +191,9 @@ function AnsweredIon({
         className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
       >
         {ion.replies === 0
-          ? "Reply"
+          ? canReply(quest)
+            ? "Reply"
+            : "Open"
           : `${ion.replies} ${ion.replies === 1 ? "reply" : "replies"}`}
         {ion.unread > 0 && ` · ${ion.unread} new`}
       </Link>

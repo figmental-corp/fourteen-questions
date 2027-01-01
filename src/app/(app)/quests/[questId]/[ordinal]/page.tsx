@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { mutedClass } from "~/app/onboarding/_lib/messages";
 import { db } from "~/server/db";
-import { getMessages, getQuest } from "~/server/services/quests";
+import { canReply, getMessages, getQuest } from "~/server/services/quests";
 import { AutoRefresh } from "../../../_lib/auto-refresh";
 import { requireMember } from "../../../_member";
 import { AnswerBox } from "../answer-box";
@@ -77,14 +77,16 @@ export default async function IonPage({
           </Link>
         </p>
       )}
-      <div className="mt-6">
-        <AnswerBox
-          userId={viewer.userId}
-          questId={quest.id}
-          ordinal={ion.ordinal}
-          kind="reply"
-        />
-      </div>
+      {canReply(quest) && (
+        <div className="mt-6">
+          <AnswerBox
+            userId={viewer.userId}
+            questId={quest.id}
+            ordinal={ion.ordinal}
+            kind="reply"
+          />
+        </div>
+      )}
     </main>
   );
 }

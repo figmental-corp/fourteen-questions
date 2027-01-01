@@ -111,10 +111,10 @@ Vertical slices, each deployable to a preview.
 
 ### M2.6 Reveal & hand-off (2 weeks)
 
-- Add `activity_partner` to `connection_type` (D-37).
-- Decide how to tell pairs who live far apart, without giving away where (D-39).
-- Sealed choices, the overlap transaction, the reveal ceremony, kind close.
-- Contact swap and Connections screen.
+- ✅ `activity_partner` added to `connection_type` (D-37).
+- ✅ Pairs who live far apart: D-53.
+- ✅ Sealed choices, the overlap transaction, the reveal, kind close (D-50, D-52).
+- ✅ Contact swap and Connections screen (D-51, D-53).
 - **Venue suggestions** (activity-partner and friend matches, D-37): midpoint, Places API, relevance gate, partner boost and "Partner" labels. There are no partners yet, so it runs on manual seed rows.
 - Meetup acceptance, the "Did you meet?" follow-up, and coupon display and redemption logging.
 - **Exit:** a full E2E run from signup to quest to match to meetup suggestion to follow-up.

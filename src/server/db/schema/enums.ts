@@ -13,6 +13,7 @@ export const connectionType = pgEnum("connection_type", [
   "penpal",
   "platonic",
   "romantic",
+  "activity_partner", // D-37
 ]);
 
 export const questState = pgEnum("quest_state", [

@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "~/server/db";
 import {
+  connections,
   deckCards,
   discoveryPool,
   profiles,
@@ -64,6 +65,15 @@ export async function eraseAccount(
 
     // The other people see that these ended. A sealed copy is kept for 90 days (D-27).
     await endAllQuests(tx, erased.userId, "account_deleted");
+
+    await tx
+      .update(connections)
+      .set({ contactLo: null })
+      .where(eq(connections.userLo, erased.userId));
+    await tx
+      .update(connections)
+      .set({ contactHi: null })
+      .where(eq(connections.userHi, erased.userId));
 
     const theirQuestions = tx
       .select({ id: questions.id })

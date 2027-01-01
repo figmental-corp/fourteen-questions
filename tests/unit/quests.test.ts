@@ -402,7 +402,7 @@ describe("a whole quest", () => {
       ).rejects.toMatchObject({ error: "conflict" });
     }
     const done = await view(ana, questId);
-    expect(done).toMatchObject({ finished: true, answered: 14, myMove: null });
+    expect(done).toMatchObject({ stage: "choose", answered: 14, myMove: null });
     expect(done.ions.map((i) => i.question)).toEqual(
       [1, 2, 3, 4, 5, 6, 7].flatMap((n) => [
         `Ben asks number ${n}?`,
