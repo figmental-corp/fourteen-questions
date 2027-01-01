@@ -226,7 +226,7 @@ domain_events (append-only), surveys
 3. If any check fails, save the draft and return `author_busy`.
 4. Insert:
    - the `quests` row;
-   - **both full question sets into `quest_question_sets`** (this is the lock, D-21);
+   - **both full question sets into `quest_question_sets`** (this is the lock, D-21). The Guest's set is the one they had when the Host's card was **first shown** to them, found from `questions.created_at` and `superseded_at` (D-46). A version sent back for a change is replaced by the newest usable one;
    - `ions` ordinals 1 (H1) and 2 (G1);
    - the answer `message` on ion 1 (pending moderation);
    - the `pair_history` row.

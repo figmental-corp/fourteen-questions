@@ -86,7 +86,7 @@ Vertical slices, each deployable to a preview.
 ### M2.3 Moderation core (1–2 weeks)
 
 - L1 PII detectors and L2 classifier with an eval set run in CI.
-- ✅ `/admin/review` queue for questions, reviewed by a person, and *My questions* for editing them (D-44).
+- ✅ Optional `/admin/review` page for questions, and *My questions* for editing them freely (D-44, D-45).
 - Bios in the queue, and the strike ladder.
 - Photo moderation.
 - **Exit:** eval precision on hard blocks is 95% or better.

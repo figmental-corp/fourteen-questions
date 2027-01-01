@@ -18,8 +18,9 @@ export default async function MyQuestionsPage() {
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8">
       <h1 className="text-2xl font-bold">My questions</h1>
       <p className={`mt-2 ${mutedClass}`}>
-        Changes apply to new conversations only. Ones you&apos;ve already
-        started keep the questions they began with.
+        Change these whenever you like. New wording is for new people. Anyone
+        you&apos;ve already been shown, or started talking to, gets the
+        questions you had then.
       </p>
       <ol className="mt-6 divide-y divide-black/10 border-y border-black/10 dark:divide-white/10 dark:border-white/10">
         {mine.map(({ position, text, reason }) => (

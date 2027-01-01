@@ -86,7 +86,7 @@ OPEN ── all 14 ions answered ──► CHOOSING ── overlap ≠ ∅ ─�
 1. **Hard filters:**
    - **Mutual radius (D-24), off for now (D-39):** the distance between the two zip-code centroids is within *both* users' travel radius.
    - Not yourself, not hidden or blocked in either direction, never paired before.
-   - The author has been active in the last 7 days, has capacity, and their intro question is approved.
+   - The author has been active in the last 7 days, has capacity, and their intro question hasn't been sent back for a change (D-45).
 2. **Weighted random** within those filters: exposure fairness × responsiveness × newcomer boost × variety. Not ranked by similarity. Surprise is the point.
 3. **About 12 cards a day.** When they run out: "That's everyone for today. New questions tomorrow." No padding, no fake users.
 4. **Card actions:**
@@ -114,7 +114,7 @@ Welcome → 18+ date of birth → phone verification (D-13) → zip code
   - **Advice:** built-in checks flag closed, very short or generic questions and suggest a fix. An AI coach that offers rewrites may come later (D-36).
   - **Hard rejects:** questions asking for identifying details (where you live or work, socials, phone) and links. Sexual content and harassment are caught by moderation review (M2.3), not when saving.
   - **Q1 is your storefront**, because it's the only public text. Weak questions get advice, never a block (D-35).
-- **Editing later:** you can edit your set at any time from *You → My questions*. Edits apply only to **new** quests. Open quests keep their locked snapshot, and the UI says so.
+- **Editing later:** you can edit your set at any time from *You → My questions*. Edits need no approval (D-45). They apply only to people you haven't been shown yet: a quest uses the set you had when you first saw that person's card, so nobody can tailor their questions to someone (D-46). Open quests keep their locked snapshot. The UI says so.
 - **Reveal profile is collected now** (D-25) but shown to nobody until a match.
 
 ## 8. The reveal
