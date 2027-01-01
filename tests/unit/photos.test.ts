@@ -11,6 +11,7 @@ import {
   vi,
 } from "vitest";
 import { failureMessage } from "~/app/onboarding/_lib/messages";
+import { MAX_PHOTO_BYTES } from "~/lib/photo";
 import type { Db } from "~/server/db";
 import { createTestDb } from "../helpers/db";
 import { memoryPhotoStore } from "../helpers/photo-store";
@@ -30,9 +31,7 @@ vi.mock("@vercel/blob", async (original) => ({
 
 const { BlobNotFoundError } = await import("@vercel/blob");
 const { photoStore } = await import("~/server/photo-store");
-const { MAX_PHOTO_BYTES, preparePhoto, savePhoto } = await import(
-  "~/server/services/photos"
-);
+const { preparePhoto, savePhoto } = await import("~/server/services/photos");
 const { submitPhoto } = await import("~/server/actions/onboarding");
 const { GET } = await import("~/app/onboarding/photo/route");
 const { eraseAccount } = await import("~/server/services/account");

@@ -5,7 +5,7 @@ import {
   draftToKeep,
   initialDraft,
   replacesSaved,
-} from "~/app/onboarding/questions/[position]/drafts";
+} from "~/app/onboarding/_lib/drafts";
 import {
   adviceToShow,
   backPath,

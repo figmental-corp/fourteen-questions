@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { and, eq, isNotNull } from "drizzle-orm";
 import sharp from "sharp";
+import { MAX_PHOTO_BYTES, PHOTO_UNREADABLE_MESSAGE } from "~/lib/photo";
 import { ActionFailure } from "~/server/actions/action";
 import type { Db } from "~/server/db";
 import { profiles } from "~/server/db/schema";
@@ -9,7 +10,6 @@ import { errorName } from "~/server/error-name";
 import type { PhotoStore } from "~/server/photo-store";
 import { recordProfileStepIfCompleted } from "./onboarding";
 
-export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const MAX_PIXELS = 50_000_000;
 const MAX_SIDE = 1200;
 const DECODE_SECONDS = 10;
@@ -18,10 +18,7 @@ const DECODE_SECONDS = 10;
 const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp", "heif", "avif"]);
 
 const unreadable = () =>
-  new ActionFailure(
-    "invalid_input",
-    "We couldn't read that photo. Try a JPEG, PNG or WebP.",
-  );
+  new ActionFailure("invalid_input", PHOTO_UNREADABLE_MESSAGE);
 
 /**
  * How sharp describes a file it can't read: its own checks ("Input buffer has

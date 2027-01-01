@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { MAX_PHOTO_BYTES, PHOTO_TOO_BIG_MESSAGE } from "~/lib/photo";
 import { profileSchema } from "~/lib/profile";
 import { RAW_TEXT_MAX, RAW_TEXT_MESSAGE } from "~/lib/question-rules";
 import { onboardingClerk } from "~/server/clerk-onboarding";
@@ -14,7 +15,7 @@ import {
   saveZip,
   zipSchema,
 } from "~/server/services/onboarding";
-import { MAX_PHOTO_BYTES, savePhoto } from "~/server/services/photos";
+import { savePhoto } from "~/server/services/photos";
 import { saveQuestion } from "~/server/services/questions";
 import { action } from "./action";
 
@@ -52,11 +53,13 @@ export const submitPhoto = action(
     photo: z
       .file("Choose a photo.")
       .min(1, "That file is empty. Choose a photo.")
-      .max(MAX_PHOTO_BYTES, "That photo is too big. Choose one under 4 MB."),
+      .max(MAX_PHOTO_BYTES, PHOTO_TOO_BIG_MESSAGE),
   }),
   async ({ viewer, input }) => {
     const bytes = new Uint8Array(await input.photo.arrayBuffer());
     await savePhoto(db(), photoStore(), viewer.userId, bytes);
+    // As above: going Back must not show a page from before the photo.
+    refresh();
   },
   { allowNotOnboarded: true },
 );
@@ -64,14 +67,17 @@ export const submitPhoto = action(
 /** Text fields only; the photo has its own action, and either can come first. */
 export const submitProfile = action(
   profileSchema,
-  ({ viewer, input }) => saveProfile(db(), viewer.userId, input),
+  async ({ viewer, input }) => {
+    await saveProfile(db(), viewer.userId, input);
+    refresh(); // As above.
+  },
   { allowNotOnboarded: true },
 );
 
 /**
  * Re-checks every step and the phone, then sets onboarded in the database and
- * in Clerk. A "conflict" with no custom message means a step is incomplete
- * (send the person to /onboarding); one with a message is the phone problem.
+ * in Clerk. A "conflict" with PHONE_NOT_VERIFIED_MESSAGE is the phone problem;
+ * any other means a step is incomplete (send the person to /onboarding).
  * The browser must refresh its Clerk session before opening /deck.
  */
 export const completeOnboarding = action(

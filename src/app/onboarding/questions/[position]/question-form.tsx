@@ -7,6 +7,7 @@ import {
   type Advice,
   BLOCK_MESSAGES,
   blockReason,
+  normalizeQuestion,
   QUESTION_MAX,
   questionLength,
   RAW_TEXT_MAX,
@@ -22,11 +23,11 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from "../../_lib/messages";
+import { useDraft } from "../../_lib/use-draft";
 import { Guide } from "./guide";
 import { LibraryPicker } from "./library-picker";
 import { adviceToShow, type LibraryItem, QUESTION_FIELD_ID } from "./logic";
 import { mutedClass } from "./styles";
-import { useDraft } from "./use-draft";
 
 const ADVICE_DELAY_MS = 600;
 
@@ -64,12 +65,14 @@ export function QuestionForm({
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const adviceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { draft, ready, unsavedRestored, update, restoreSaved, clearStored } =
-    useDraft(
+    useDraft({
       userId,
-      position,
-      { text: savedText, libraryId: savedLibraryId },
+      slot: position,
+      saved: { text: savedText, libraryId: savedLibraryId },
+      fieldId: QUESTION_FIELD_ID,
       fieldRef,
-    );
+      clean: normalizeQuestion,
+    });
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [error, setError] = useState<{
     message: string;

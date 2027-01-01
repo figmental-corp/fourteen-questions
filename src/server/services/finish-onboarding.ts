@@ -1,5 +1,6 @@
 import "server-only";
 import { and, between, eq, isNull } from "drizzle-orm";
+import { PHONE_NOT_VERIFIED_MESSAGE } from "~/lib/onboarding";
 import { QUESTION_COUNT } from "~/lib/question-rules";
 import { ActionFailure } from "~/server/actions/action";
 import type { Viewer } from "~/server/auth";
@@ -15,8 +16,6 @@ export type OnboardingClerk = {
   markOnboarded(clerkUserId: string): Promise<void>;
 };
 
-export const PHONE_NOT_VERIFIED_MESSAGE =
-  "Verify your phone number in your account settings, then try again.";
 export const CLERK_UNAVAILABLE_MESSAGE =
   "We couldn't finish setting up just now. Please try again.";
 
