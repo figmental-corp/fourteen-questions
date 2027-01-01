@@ -21,11 +21,11 @@ Requirements: Node 24+.
 ```bash
 npm install
 cp .env.example .env.local   # or: vercel env pull .env.local
-npm run db:migrate:deploy    # applies migrations AND loads the zip data
+npm run db:migrate:deploy    # applies migrations AND loads the zip data and starter questions
 npm run dev
 ```
 
-Onboarding needs the zip data, and `npm run db:migrate` alone doesn't load it. Use `npm run db:migrate:deploy` instead. It requires both `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to point at a database named `fourteen_questions` (it refuses any other name), applies `drizzle/` migrations, then loads `data/zcta.csv` (skipped when the row count already matches). It connects with Neon's serverless driver over WebSockets, so it is only tested against Neon; a plain local Postgres may not work with it.
+Onboarding needs the zip data and the starter questions, and `npm run db:migrate` alone doesn't load them. Use `npm run db:migrate:deploy` instead. It requires both `DATABASE_URL` and `DATABASE_URL_UNPOOLED` to point at a database named `fourteen_questions` (it refuses any other name), applies `drizzle/` migrations, then loads `data/zcta.csv` (skipped when the row count already matches) and `data/question-library.csv` (on Vercel previews, only when the library is empty). It connects with Neon's serverless driver over WebSockets, so it is only tested against Neon; a plain local Postgres may not work with it.
 
 ### Clerk configuration (one time)
 
@@ -50,7 +50,7 @@ Onboarding needs the zip data, and `npm run db:migrate` alone doesn't load it. U
 | `npm run test:e2e` | Playwright smoke tests (starts the dev server unless `PLAYWRIGHT_BASE_URL` is set) |
 | `npm run db:generate` | Generate a migration from schema changes (commit it; CI checks they stay in sync) |
 | `npm run db:migrate` / `npm run db:studio` | Apply migrations, or browse the DB |
-| `npm run db:migrate:deploy` | Run by Vercel on each deploy; refuses any database except `fourteen_questions` |
+| `npm run db:migrate:deploy` | Run by Vercel on each deploy; also loads `data/zcta.csv` and `data/question-library.csv`; refuses any database except `fourteen_questions` |
 
 ## Code map
 

@@ -111,7 +111,7 @@ Welcome → 18+ date of birth → phone verification (D-13) → zip code
   - **Starter library:** browse by category (playful, curiosity, values, memory, imagination, craft) and depth. Tap a question to use it as-is or edit it.
   - **The legacy Bad / Good / Better / Best ladder** is ported as the teaching aid.
   - **Advice:** built-in checks flag closed, very short or generic questions and suggest a fix. An AI coach that offers rewrites may come later (D-36).
-  - **Hard rejects:** questions asking for identifying details (where you live or work, socials, phone), sexual content, harassment, links.
+  - **Hard rejects:** questions asking for identifying details (where you live or work, socials, phone) and links. Sexual content and harassment are caught by moderation review (M2.3), not when saving.
   - **Q1 is your storefront**, because it's the only public text. Weak questions get advice, never a block (D-35).
 - **Editing later:** you can edit your set at any time from *You → My questions*. Edits apply only to **new** quests. Open quests keep their locked snapshot, and the UI says so.
 - **Reveal profile is collected now** (D-25) but shown to nobody until a match.

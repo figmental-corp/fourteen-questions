@@ -46,7 +46,7 @@ Upgrading the 2024 code in place would mean two Next majors, two Clerk majors, a
 | Email | Resend + React Email | |
 | Push | Web Push (VAPID) via queue consumer | PWA |
 | Jobs | **Vercel Schedules sweeper** (every 15 min: nudges, choice timeouts, retention, meetup follow-ups) + **Vercel Queues** (moderation, notifications, analytics mirror) (D-08) | No per-turn timers needed now that there are no deadlines |
-| AI | AI SDK 7 + **Vercel AI Gateway**: moderation classifier, question coach | Provider fallback, budgets |
+| AI | AI SDK 7 + **Vercel AI Gateway**: moderation classifier. The question coach is deferred (D-36) | Provider fallback, budgets |
 | First-pass moderation | OpenAI moderation endpoint (free) + LLM structured classifier | Not Perspective API (shuts down 2026-12-31) |
 | Bot defense | Clerk bot protection + Vercel BotID + Firewall rate rules | |
 | Analytics | `domain_events` (truth) + PostHog mirror (private props stripped) | |
@@ -81,6 +81,7 @@ src/
   lib/pii/                       shared client+server detectors
   lib/ai/                        prompts, schemas, eval fixtures
   data/zcta.csv                  loaded on each deploy by scripts/load-zcta.mjs
+  data/question-library.csv      loaded on each deploy by scripts/load-library.mjs (previews: only if empty)
 ```
 
 ### Rules
@@ -177,7 +178,10 @@ messages {                           -- answers and free-form replies inside an 
   UNIQUE (ion_id) WHERE kind = 'answer'                  -- exactly one answer per ion
   INDEX (ion_id, created_at), INDEX (quest_id, created_at)
 }
-drafts { user_id, scope_key, payload jsonb, updated_at, expires_at  PK (user_id, scope_key) }
+drafts {                             -- quest composer only; onboarding question drafts live only on the device
+  user_id, scope_key, payload jsonb, updated_at, expires_at
+  PK (user_id, scope_key)
+}
 
 // ── reveal & hand-off ─────────────────────────────────────────────────
 connection_choices { quest_id, user_id, choices connection_type[], offered connection_type[], sealed_at
@@ -330,7 +334,7 @@ send → L0 zod/length → L1 deterministic (PII: phone incl. obfuscated, email,
   | Answers | 30/hour |
   | Replies | 60/hour per quest |
   | Question edits | 30/day |
-  | Coach calls | 60/day |
+  | Coach calls (deferred, D-36) | 60/day |
   | Reports | 10/day |
 
 - **Secrets:**
