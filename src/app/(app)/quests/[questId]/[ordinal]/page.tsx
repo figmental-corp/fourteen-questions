@@ -18,7 +18,7 @@ export default async function IonPage({
   const viewer = await requireMember();
   const { questId, ordinal } = await params;
   const quest = await getQuest(db(), viewer.userId, questId);
-  if (!quest) return <Ended />;
+  if (!quest) return <Ended userId={viewer.userId} questId={questId} />;
   const ion = quest.ions.find((i) => String(i.ordinal) === ordinal);
   if (!ion || ion.answer === null) notFound();
   const said = await getMessages(db(), viewer.userId, quest.id, ion.ordinal);
@@ -31,6 +31,7 @@ export default async function IonPage({
           key={said.at(-1)?.id}
           questId={quest.id}
           ordinal={ion.ordinal}
+          upTo={said.at(-1)?.id}
         />
       )}
       <Link

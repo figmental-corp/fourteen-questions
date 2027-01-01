@@ -34,8 +34,9 @@ export const submitReply = action(
   },
 );
 
-export const submitRead = action(z.object(ion), ({ viewer, input }) =>
-  markRead(db(), viewer.userId, input),
+export const submitRead = action(
+  z.object({ ...ion, upTo: z.uuid().optional() }),
+  ({ viewer, input }) => markRead(db(), viewer.userId, input),
 );
 
 export const submitEnd = action(

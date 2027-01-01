@@ -24,6 +24,10 @@ export default async function DeckPage() {
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8">
       <h1 className="text-2xl font-bold">Your deck</h1>
+      {/* Tells screen readers about the next card after a skip. */}
+      <p aria-live="polite" className="sr-only">
+        {card ? `Question: ${card.text}` : "No card to show."}
+      </p>
       {toFix > 0 ? (
         <Notice
           text={`${toFix === 1 ? "One of your questions needs" : `${toFix} of your questions need`} a change before you can meet anyone new.`}

@@ -6,6 +6,7 @@ import { db } from "~/server/db";
 import { getQuest, type QuestView } from "~/server/services/quests";
 import { AutoRefresh } from "../../_lib/auto-refresh";
 import { requireMember } from "../../_member";
+import { MarkRead } from "./[ordinal]/mark-read";
 import { AnswerBox } from "./answer-box";
 import { Ended } from "./ended";
 import { Leave } from "./leave";
@@ -18,15 +19,22 @@ export default async function QuestPage({
   const viewer = await requireMember();
   const { questId } = await params;
   const quest = await getQuest(db(), viewer.userId, questId);
-  if (!quest) return <Ended />;
-  const waiting = quest.ions.find((ion) => ion.answer === null);
+  if (!quest) return <Ended userId={viewer.userId} questId={questId} />;
+  const waiting = quest.ions.find(
+    (ion) => ion.ordinal === quest.answered + 1 && ion.answer === null,
+  );
   const answered = quest.ions.filter((ion) => ion.answer !== null).reverse();
 
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8">
       <AutoRefresh />
+      <MarkRead
+        key={quest.answered}
+        questId={quest.id}
+        ordinal={quest.answered}
+      />
       <h1 className="text-2xl font-bold">{quest.alias}</h1>
-      <p className={`mt-1 ${mutedClass}`}>
+      <p aria-live="polite" className={`mt-1 ${mutedClass}`}>
         {quest.answered} of {ION_COUNT} answered
       </p>
       <div
@@ -90,7 +98,11 @@ export default async function QuestPage({
         </ol>
       )}
       <div className="mt-10 border-t border-black/10 pt-4 dark:border-white/10">
-        <Leave questId={quest.id} canPass={quest.canPass} />
+        <Leave
+          userId={viewer.userId}
+          questId={quest.id}
+          canPass={quest.canPass}
+        />
       </div>
     </main>
   );

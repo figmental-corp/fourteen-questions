@@ -54,11 +54,16 @@ export default async function QuestsPage() {
         <section className="mt-8">
           <h2 className="font-semibold">Ended</h2>
           <ul className={`mt-2 space-y-1 ${mutedClass}`}>
-            {ended.map((alias, i) => (
-              // Names can repeat, and this list never reorders on its own.
-              // biome-ignore lint/suspicious/noArrayIndexKey: as above
-              <li key={i}>
-                Your quest with {alias} has ended. Thank you for sharing.
+            {ended.map(({ id, alias }) => (
+              <li key={id}>
+                Your quest with {alias} has ended. Thank you for sharing.{" "}
+                <Link
+                  href={`/quests/${id}`}
+                  aria-label={`Report a problem with ${alias}`}
+                  className="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4"
+                >
+                  Report a problem
+                </Link>
               </li>
             ))}
           </ul>

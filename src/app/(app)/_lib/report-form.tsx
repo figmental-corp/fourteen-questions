@@ -33,6 +33,7 @@ export function ReportForm({
   onCancel: () => void;
 }) {
   const detailsId = useId();
+  const groupId = useId();
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
   const [pending, setPending] = useState(false);
@@ -58,7 +59,13 @@ export function ReportForm({
   }
 
   return (
-    <form method="post" onSubmit={submit} noValidate className="text-left">
+    <form
+      method="post"
+      onSubmit={submit}
+      noValidate
+      data-hold-refresh
+      className="text-left"
+    >
       <fieldset>
         <legend className="font-medium">What&apos;s wrong?</legend>
         <p className={`mt-1 text-sm ${mutedClass}`}>{explanation}</p>
@@ -67,6 +74,8 @@ export function ReportForm({
             <label key={key} className="flex min-h-11 items-center gap-3">
               <input
                 type="radio"
+                name={groupId}
+                value={key}
                 checked={reason === key}
                 onChange={() => {
                   setReason(key);

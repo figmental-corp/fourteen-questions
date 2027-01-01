@@ -132,6 +132,22 @@ describe("the deck", () => {
     expect(await deck.nextCard(t.db, ana)).toBeNull();
   });
 
+  it("drops a card whose question was sent back, even once it's fixed", async () => {
+    const ana = await member("Ana");
+    const ben = await member("Ben");
+    await card(ana);
+    await t.db
+      .update(s.questions)
+      .set({ modStatus: "needs_edit" })
+      .where(and(eq(s.questions.userId, ben), eq(s.questions.position, 1)));
+    await edit(ben, 1, "What would you teach a stranger?");
+    expect(await deck.nextCard(t.db, ana)).toBeNull();
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    expect((await card(ana, tomorrow)).text).toBe(
+      "What would you teach a stranger?",
+    );
+  });
+
   it("refuses someone else's card, a made-up one, and one not yet shown", async () => {
     const ana = await member("Ana");
     await member("Ben");
@@ -193,6 +209,19 @@ describe("starting a quest", () => {
     // Neither view says who the other person is.
     expect(JSON.stringify(host)).not.toContain(ana);
     expect(JSON.stringify(guest)).not.toContain(ben);
+  });
+
+  it("stops someone suspended after the request began", async () => {
+    await member("Ben");
+    const ana = await member("Ana");
+    const { id } = await card(ana);
+    await t.db
+      .update(s.profiles)
+      .set({ status: "suspended" })
+      .where(eq(s.profiles.userId, ana));
+    await expect(
+      q.startQuest(t.db, ana, { card: id, body: "Hi" }),
+    ).rejects.toMatchObject({ error: "forbidden" });
   });
 
   it("can't be started twice, in either direction, even after it ends", async () => {
@@ -414,10 +443,29 @@ describe("replies", () => {
     const unread = async (who: string) =>
       (await q.listQuests(t.db, who)).quests[0]?.unread;
     expect(await unread(ben)).toBe(2);
+    const shown = await q.getMessages(t.db, ben, questId, 1);
+    await tick();
+    await say(ana, "Arrived after the page loaded");
     await q.markRead(t.db, ana, { questId, ordinal: 1 });
-    expect(await unread(ben)).toBe(2);
+    expect(await unread(ben)).toBe(3);
+    // The quest page shows answers, not replies.
     await q.markRead(t.db, ben, { questId, ordinal: 1 });
-    expect(await unread(ben)).toBe(0);
+    expect(await unread(ben)).toBe(2);
+    const upTo = shown.at(-1)?.id;
+    await q.markRead(t.db, ben, { questId, ordinal: 1, upTo });
+    expect(await unread(ben)).toBe(1);
+  });
+
+  it("sent twice in a row, as after a lost connection, arrive once", async () => {
+    const ben = await member("Ben");
+    const ana = await member("Ana");
+    const questId = await start(ana);
+    for (const who of [ana, ana, ben, ana]) {
+      await q.replyInIon(t.db, who, { questId, ordinal: 1, body: "Same" });
+      await tick();
+    }
+    const said = await q.getMessages(t.db, ana, questId, 1);
+    expect(said.map((m) => m.mine)).toEqual([true, true, false, true]);
   });
 
   it("stop at 60 an hour", async () => {
@@ -478,7 +526,7 @@ describe("ending", () => {
     }
     expect(await q.listQuests(t.db, ana)).toEqual({
       quests: [],
-      ended: [alias],
+      ended: [{ id: questId, alias }],
     });
     expect(await q.listQuests(t.db, ben)).toEqual({ quests: [], ended: [] });
     await expect(
@@ -505,7 +553,9 @@ describe("ending", () => {
     const questId = await start(ana);
     const { alias } = await view(ana, questId);
     await eraseAccount(t.db, "Ben", untouchablePhotoStore);
-    expect((await q.listQuests(t.db, ana)).ended).toEqual([alias]);
+    expect((await q.listQuests(t.db, ana)).ended).toEqual([
+      { id: questId, alias },
+    ]);
     expect(await quest(questId)).toMatchObject({
       endReason: "account_deleted",
     });
@@ -542,6 +592,35 @@ describe("reports", () => {
     expect(await t.db.select().from(s.blocks)).toMatchObject([
       { blockerId: ben, blockedId: ana, source: "report" },
     ]);
+  });
+
+  it("still work after the other person ended it, once each", async () => {
+    const ben = await member("Ben");
+    const ana = await member("Ana");
+    const eve = await member("Eve");
+    const questId = await start(ana, "Something awful");
+    expect(await q.canReportEnded(t.db, ben, questId)).toBe(false);
+    await end(ana, questId);
+    const mine = await quest(questId);
+    const host = mine.hostId;
+    const stranger = host === ben ? eve : ben;
+    expect(await q.canReportEnded(t.db, host, questId)).toBe(true);
+    expect(await q.canReportEnded(t.db, stranger, questId)).toBe(false);
+    await expect(
+      r.reportQuest(t.db, stranger, questId, { reason: "other" }),
+    ).rejects.toMatchObject({ error: "not_found" });
+    for (let i = 0; i < 2; i++) {
+      await r.reportQuest(t.db, host, questId, { reason: "harassment" });
+    }
+    const open = await r.openReports(t.db);
+    expect(open).toHaveLength(1);
+    expect(JSON.stringify(open[0]?.evidence)).toContain("Something awful");
+    expect(await quest(questId)).toMatchObject({
+      endedBy: ana,
+      endReason: "end_kindly",
+    });
+    expect(await q.canReportEnded(t.db, host, questId)).toBe(false);
+    expect((await q.listQuests(t.db, host)).ended).toEqual([]);
   });
 
   it("count only the reported person's reports", async () => {
@@ -651,6 +730,8 @@ describe("message rules", () => {
     ["a link", "Look at mysite.com"],
     ["a phone number", "Call 212\n555\n0142"],
     ["a handle", "I'm @somebody there"],
+    ["a link split by a hidden character", "Look at mysite.c\u0001om"],
+    ["an email split by one", "Write to sam@mail\u0001.com"],
     ["asking where someone lives", "So where do you live?"],
   ])("stop %s", (_name, text) => {
     expect(messageProblem(text)).toEqual(expect.any(String));

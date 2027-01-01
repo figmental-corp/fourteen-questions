@@ -20,6 +20,10 @@ import {
 // Shared by every question and the bio, so the in-memory fallback survives navigation.
 const store = createDraftStore(() => window.localStorage);
 
+/** Drops unsent text about a card or quest that is over. */
+export const forgetDrafts = (userId: string, about: string) =>
+  store.forget(userId, about);
+
 /**
  * The text being written. Starts as the saved text, so the first render matches
  * the server. Once mounted, a draft on this device or anything typed while the

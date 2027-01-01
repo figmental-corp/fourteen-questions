@@ -3,17 +3,22 @@
 import { useEffect } from "react";
 import { submitRead } from "~/server/actions/quests";
 
-/** Notes that the messages on screen were seen. Render with a key that changes with them. */
+/**
+ * Notes that what is on screen was seen: one question's messages up to `upTo`,
+ * or without it, every answer as far as `ordinal`.
+ */
 export function MarkRead({
   questId,
   ordinal,
+  upTo,
 }: {
   questId: string;
   ordinal: number;
+  upTo?: string;
 }) {
   useEffect(() => {
     // If this fails they only stay marked as new.
-    submitRead({ questId, ordinal }).catch(() => {});
-  }, [questId, ordinal]);
+    submitRead({ questId, ordinal, upTo }).catch(() => {});
+  }, [questId, ordinal, upTo]);
   return null;
 }

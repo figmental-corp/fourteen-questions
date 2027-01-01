@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { cleanMultiline } from "~/lib/profile";
 import type { ReportReason } from "~/lib/quest";
 import { ActionFailure } from "~/server/actions/action";
@@ -11,6 +11,7 @@ import {
   messages,
   profiles,
   questions,
+  quests,
   reports,
 } from "~/server/db/schema";
 import { recordEvent } from "./analytics";
@@ -38,7 +39,10 @@ const PRIORITY: Record<ReportReason, number> = {
   other: 2,
 };
 
-/** Report the person behind a conversation. It ends, and they never meet again. */
+/**
+ * Report the person behind a conversation. It ends, and they never meet again.
+ * One that has already ended can be reported too, while the sealed copy lasts.
+ */
 export async function reportQuest(
   db: Db,
   reporterId: string,
@@ -46,8 +50,30 @@ export async function reportQuest(
   report: Report,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    // Ending checks that the reporter is in the quest, and locks it.
-    const { otherId } = await endQuest(tx, reporterId, questId, "report");
+    const [quest] = await tx
+      .select()
+      .from(quests)
+      .where(
+        and(
+          eq(quests.id, questId),
+          or(eq(quests.hostId, reporterId), eq(quests.guestId, reporterId)),
+        ),
+      )
+      .for("update");
+    if (!quest) throw new ActionFailure("not_found");
+    if (quest.removedFromViewAt === null) {
+      await endQuest(tx, reporterId, questId, "report");
+    } else {
+      const [already] = await tx
+        .select({ id: reports.id })
+        .from(reports)
+        .where(
+          and(eq(reports.questId, questId), eq(reports.reporterId, reporterId)),
+        );
+      // Sent twice, perhaps after a lost connection.
+      if (already) return;
+    }
+    const otherId = quest.hostId === reporterId ? quest.guestId : quest.hostId;
     const said = await tx
       .select({
         ordinal: ions.ordinal,

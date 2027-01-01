@@ -22,7 +22,8 @@ export function messageProblem(text: string): string | null {
   const length = messageLength(text);
   if (length === 0) return "Write something first.";
   if (length > MESSAGE_MAX) return tooLong;
-  switch (contentReason(text)) {
+  // Cleaning can join up what was split by a hidden character, so check both.
+  switch (contentReason(text) ?? contentReason(cleanMessage(text))) {
     case "link":
       return "Links can't be sent here. Describe it in your own words instead.";
     case "contact":

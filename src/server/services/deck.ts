@@ -144,7 +144,9 @@ export const markCard = (
 /**
  * The card to show now, or null when there is nobody left today. Deals new
  * cards as people become available, up to the daily limit. The viewer's row is
- * locked, so two tabs see the same card.
+ * locked, so two tabs see the same card. It is "no key update" because dealing a
+ * card takes a key-share lock on its author, who may be opening their own deck:
+ * a full "update" lock would make two people wait for each other forever.
  */
 export async function nextCard(
   db: Db,
@@ -157,7 +159,7 @@ export async function nextCard(
       .select({ userId: profiles.userId })
       .from(profiles)
       .where(eq(profiles.userId, viewerId))
-      .for("update");
+      .for("no key update");
     await deal(tx, viewerId, today);
 
     // Cards already on screen come first, so a reload doesn't change the card.
@@ -177,6 +179,8 @@ export async function nextCard(
           eq(deckCards.viewerId, viewerId),
           eq(deckCards.deckDate, today),
           eq(deckCards.lastAction, "shown"),
+          // Not one sent back after it was dealt, even if its author has fixed it.
+          sql`${questions.modStatus} in ('pending', 'approved')`,
           canBeShownTo(viewerId),
         ),
       )

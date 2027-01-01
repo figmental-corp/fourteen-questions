@@ -9,6 +9,7 @@ import {
   NETWORK_MESSAGE,
   secondaryButtonClass,
 } from "~/app/onboarding/_lib/messages";
+import { forgetDrafts } from "~/app/onboarding/_lib/use-draft";
 import type { ActionResult } from "~/server/actions/action";
 import {
   submitCardAnswer,
@@ -43,8 +44,9 @@ export function DeckCard({
     try {
       const result = await act();
       // The card was already dealt with, perhaps in another tab.
-      if (!result.ok && result.error === "not_found") router.refresh();
-      else if (!result.ok) setError(failureMessage(result, "card"));
+      if (result.ok) forgetDrafts(userId, id);
+      else if (result.error === "not_found") router.refresh();
+      else setError(failureMessage(result, "card"));
     } catch {
       setError(NETWORK_MESSAGE);
     }
@@ -85,6 +87,7 @@ export function DeckCard({
           <ReportForm
             explanation="We'll look at the question, and you won't be shown this person again. They won't be told."
             send={(report) => submitCardReport({ card: id, ...report })}
+            onSent={() => forgetDrafts(userId, id)}
             onCancel={() => setAsking(null)}
           />
         ) : asking === "hide" ? (

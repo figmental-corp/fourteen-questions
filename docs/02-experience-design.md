@@ -160,7 +160,7 @@ After a match, the app's job is to get these two people together and then step a
 
 ## 10. Ending, blocking, reporting (D-27)
 
-The screens offer only **End** (or **Pass**) and **Report**, with no farewell note (D-48). The table is the original design.
+The screens offer only **End** (or **Pass**) and **Report**, with no farewell note (D-48). A quest the other person ended can still be reported while the sealed copy lasts, so ending one is not a way to avoid a report. The table is the original design.
 
 | Action | Effect |
 |---|---|

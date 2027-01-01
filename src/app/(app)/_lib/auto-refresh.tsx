@@ -10,7 +10,10 @@ export function AutoRefresh() {
   const router = useRouter();
   useEffect(() => {
     const check = () => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState !== "visible") return;
+      // A refresh can replace the page, for example when a quest has ended.
+      if (document.querySelector("[data-hold-refresh]")) return;
+      router.refresh();
     };
     const timer = setInterval(check, EVERY_MS);
     document.addEventListener("visibilitychange", check);

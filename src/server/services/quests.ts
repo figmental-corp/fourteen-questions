@@ -7,6 +7,7 @@ import {
   eq,
   gt,
   inArray,
+  isNotNull,
   isNull,
   lt,
   ne,
@@ -35,8 +36,9 @@ const REPLIES_PER_HOUR = 60;
 const SAFETY_COPY = sql`now() + interval '90 days'`;
 
 export const AUTHOR_BUSY_MESSAGE =
-  "This person can't take on a new conversation right now. Your answer is saved on this device, in case their card comes back.";
+  "This person can't take on a new conversation right now. Copy your answer if you want to keep it, then skip to the next card.";
 export const VIEWER_FULL_MESSAGE = `You have ${MAX_OPEN_QUESTS} conversations open, which is the most at once. Finish or end one to start another.`;
+const STARTS_MESSAGE = `You've started ${STARTS_PER_DAY} conversations in a day, which is the most we allow. Try again tomorrow.`;
 export const QUESTIONS_NOT_READY_MESSAGE =
   "One of your own questions needs a change first. See My questions.";
 
@@ -76,12 +78,17 @@ export async function startQuest(
     const { authorId: hostId } = await findCard(tx, guestId, input.card);
     const [userLo, userHi] = [guestId, hostId].sort() as [string, string];
     // Both rows, always in the same order, so starts that share a person take turns.
+    // Not a full "update" lock: see nextCard.
     for (const userId of [userLo, userHi]) {
-      await tx
-        .select({ userId: profiles.userId })
+      const [person] = await tx
+        .select({ status: profiles.status })
         .from(profiles)
         .where(eq(profiles.userId, userId))
-        .for("update");
+        .for("no key update");
+      // They may have been suspended since the request began.
+      if (userId === guestId && person?.status !== "active") {
+        throw new ActionFailure("forbidden");
+      }
     }
     // Everything is read again now that nothing else can change it.
     const card = await findCard(tx, guestId, input.card);
@@ -103,7 +110,7 @@ export async function startQuest(
         ),
       );
     if ((recent?.n ?? 0) >= STARTS_PER_DAY) {
-      throw new ActionFailure("rate_limited");
+      throw new ActionFailure("conflict", STARTS_MESSAGE);
     }
 
     const shownAt = sql`(select c.shown_at from deck_cards c
@@ -304,6 +311,17 @@ export async function replyInIon(
       .from(ions)
       .where(and(eq(ions.questId, quest.id), eq(ions.ordinal, input.ordinal)));
     if (!ion?.answeredAt) throw new ActionFailure("conflict");
+    // The same words again straight away are a retry after a lost connection.
+    const [last] = await tx
+      .select({
+        same: sql<boolean>`${messages.senderId} = ${userId} and ${messages.body} = ${body}
+          and ${messages.createdAt} > now() - interval '5 minutes'`,
+      })
+      .from(messages)
+      .where(eq(messages.ionId, ion.id))
+      .orderBy(desc(messages.createdAt), desc(messages.id))
+      .limit(1);
+    if (last?.same) return;
     const [recent] = await tx
       .select({ n: count() })
       .from(messages)
@@ -413,14 +431,17 @@ export type QuestSummary = {
 };
 
 /**
- * Someone's conversations, most recent first, and names of ones that just ended.
+ * Someone's conversations, most recent first, and ones the other person ended lately.
  * (Drizzle drops the table from columns in a select list, so the subqueries here
  * and below name the outer table themselves.)
  */
 export async function listQuests(
   db: Db,
   userId: string,
-): Promise<{ quests: QuestSummary[]; ended: string[] }> {
+): Promise<{
+  quests: QuestSummary[];
+  ended: { id: string; alias: string }[];
+}> {
   const alias = sql<string>`case when ${quests.hostId} = ${userId}
     then ${quests.guestAlias} else ${quests.hostAlias} end`;
   const rows = await db
@@ -444,13 +465,14 @@ export async function listQuests(
     )
     .orderBy(desc(quests.lastActivityAt));
   const gone = await db
-    .select({ alias })
+    .select({ id: quests.id, alias })
     .from(quests)
     .where(
       and(
         isParticipant(userId),
-        gt(quests.removedFromViewAt, sql`now() - interval '7 days'`),
+        gt(quests.removedFromViewAt, sql`now() - interval '30 days'`),
         or(isNull(quests.endedBy), ne(quests.endedBy, userId)),
+        notReportedBy(userId),
       ),
     )
     .orderBy(desc(quests.removedFromViewAt));
@@ -465,8 +487,36 @@ export async function listQuests(
             ? "yours"
             : "theirs",
     })),
-    ended: gone.map((q) => q.alias),
+    ended: gone,
   };
+}
+
+const notReportedBy = (userId: string) =>
+  sql`not exists (select 1 from reports r
+    where r.quest_id = ${quests.id} and r.reporter_id = ${userId})`;
+
+/**
+ * Whether someone can still report a quest that has ended. Ending one must not
+ * be a way to avoid being reported.
+ */
+export async function canReportEnded(
+  db: Db,
+  userId: string,
+  questId: string,
+): Promise<boolean> {
+  if (!UUID.test(questId)) return false;
+  const [quest] = await db
+    .select({ id: quests.id })
+    .from(quests)
+    .where(
+      and(
+        eq(quests.id, questId),
+        isParticipant(userId),
+        isNotNull(quests.removedFromViewAt),
+        notReportedBy(userId),
+      ),
+    );
+  return quest !== undefined;
 }
 
 export type QuestView = {
@@ -566,11 +616,15 @@ export async function getMessages(
     .orderBy(asc(messages.createdAt), asc(messages.id));
 }
 
-/** Everything the other person said about one question has been seen. */
+/**
+ * What was on someone's screen has been seen: one question's messages up to
+ * `upTo`, or with no `upTo`, every answer as far as `ordinal`. Anything that
+ * arrived since the page loaded stays new.
+ */
 export async function markRead(
   db: Db,
   userId: string,
-  input: { questId: string; ordinal: number },
+  input: { questId: string; ordinal: number; upTo?: string },
 ): Promise<void> {
   await db
     .update(messages)
@@ -580,8 +634,13 @@ export async function markRead(
         eq(messages.questId, input.questId),
         ne(messages.senderId, userId),
         isNull(messages.readAt),
+        input.upTo
+          ? sql`${messages.createdAt} <= (select m.created_at from messages m
+              where m.id = ${input.upTo} and m.quest_id = ${input.questId})`
+          : eq(messages.kind, "answer"),
         sql`${messages.ionId} in (select i.id from ions i join quests q on q.id = i.quest_id
-          where q.id = ${input.questId} and i.ordinal = ${input.ordinal}
+          where q.id = ${input.questId}
+          and ${input.upTo ? sql`i.ordinal = ${input.ordinal}` : sql`i.ordinal <= ${input.ordinal}`}
           and ${userId}::uuid in (q.host_id, q.guest_id) and q.removed_from_view_at is null)`,
       ),
     );

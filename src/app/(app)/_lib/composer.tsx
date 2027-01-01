@@ -80,13 +80,7 @@ export function Composer({
         update(EMPTY);
         onSent?.(result.data);
       } else {
-        setError(
-          result.error === "not_found"
-            ? "This isn't available any more."
-            : result.error === "conflict" && result.message === "conflict"
-              ? "Something changed since you opened this page. Reload it to see the latest."
-              : failureMessage(result, "body"),
-        );
+        setError(failureMessage(result, "body"));
       }
     } catch {
       setError(NETWORK_MESSAGE);

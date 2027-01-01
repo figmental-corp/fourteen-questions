@@ -9,6 +9,7 @@ import {
   NETWORK_MESSAGE,
   secondaryButtonClass,
 } from "~/app/onboarding/_lib/messages";
+import { forgetDrafts } from "~/app/onboarding/_lib/use-draft";
 import { submitEnd, submitQuestReport } from "~/server/actions/quests";
 import { ReportForm } from "../../_lib/report-form";
 
@@ -17,9 +18,11 @@ const linkClass =
 
 /** The ways out. The other person only ever learns that the quest ended. */
 export function Leave({
+  userId,
   questId,
   canPass,
 }: {
+  userId: string;
   questId: string;
   canPass: boolean;
 }) {
@@ -27,7 +30,10 @@ export function Leave({
   const [asking, setAsking] = useState<"end" | "report" | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const done = () => router.replace("/quests");
+  const done = () => {
+    forgetDrafts(userId, questId);
+    router.replace("/quests");
+  };
 
   async function end() {
     setPending(true);
