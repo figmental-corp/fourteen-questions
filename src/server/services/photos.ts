@@ -7,6 +7,7 @@ import type { Db } from "~/server/db";
 import { profiles } from "~/server/db/schema";
 import { errorName } from "~/server/error-name";
 import type { PhotoStore } from "~/server/photo-store";
+import { recordProfileStepIfCompleted } from "./onboarding";
 
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const MAX_PIXELS = 50_000_000;
@@ -131,7 +132,11 @@ async function swapKey(
 ): Promise<string | null> {
   return db.transaction(async (tx) => {
     const [before] = await tx
-      .select({ key: profiles.photoBlobKey })
+      .select({
+        key: profiles.photoBlobKey,
+        firstName: profiles.firstName,
+        city: profiles.city,
+      })
       .from(profiles)
       .where(mayHavePhoto(userId))
       .for("update");
@@ -140,6 +145,12 @@ async function swapKey(
       .update(profiles)
       .set({ photoBlobKey: key })
       .where(mayHavePhoto(userId));
+    await recordProfileStepIfCompleted(
+      tx,
+      userId,
+      { ...before, photoBlobKey: before.key },
+      { ...before, photoBlobKey: key },
+    );
     return before.key;
   });
 }

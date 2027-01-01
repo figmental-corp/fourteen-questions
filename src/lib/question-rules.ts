@@ -30,7 +30,7 @@ const ADVICE_SCAN_LIMIT = QUESTION_MAX * 4;
 // word-joiner characters, fillers) and format characters (bidi controls,
 // zero-width characters, U+0600-style signs). Two are handled separately
 // because emoji need them: the zero-width joiner and VS16.
-const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
+export const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
 
 // Letters that render blank. Saved text shows them as a space; link and
 // contact checks delete them so they cannot split "mysite" from ".com".
@@ -47,7 +47,7 @@ const STRAY_JOINER =
   /(?<![\p{Extended_Pictographic}\uFE0F\u{1F3FB}-\u{1F3FF}])\u200D|\u200D(?!\p{Extended_Pictographic})/gu;
 
 // Unpaired UTF-16 surrogates: Postgres cannot store them.
-const LONE_SURROGATE =
+export const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
 // Whitespace, control characters (including NUL) and letters that render blank.

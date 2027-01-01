@@ -2,11 +2,13 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { profileSchema } from "~/lib/profile";
 import { RAW_TEXT_MAX, RAW_TEXT_MESSAGE } from "~/lib/question-rules";
 import { db } from "~/server/db";
 import { photoStore } from "~/server/photo-store";
 import {
   saveBirthDate,
+  saveProfile,
   saveZip,
   zipSchema,
 } from "~/server/services/onboarding";
@@ -54,5 +56,12 @@ export const submitPhoto = action(
     const bytes = new Uint8Array(await input.photo.arrayBuffer());
     await savePhoto(db(), photoStore(), viewer.userId, bytes);
   },
+  { allowNotOnboarded: true },
+);
+
+/** Text fields only; the photo has its own action, and either can come first. */
+export const submitProfile = action(
+  profileSchema,
+  ({ viewer, input }) => saveProfile(db(), viewer.userId, input),
   { allowNotOnboarded: true },
 );
