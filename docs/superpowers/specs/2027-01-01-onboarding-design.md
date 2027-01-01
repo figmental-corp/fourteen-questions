@@ -44,6 +44,7 @@ Onboarding gets a new person to commit to seven questions worth answering **befo
 /onboarding/location   → zip code
 /onboarding/questions/1 … /7
 /onboarding/profile    → first name, town, photo; optional bio, interests, pronouns
+/onboarding/done       → "You're ready"; its button finishes onboarding
 → /deck
 ```
 

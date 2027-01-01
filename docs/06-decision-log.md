@@ -44,6 +44,7 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 | D-38 | Interests are an optional part of the private profile, not an onboarding step | **Accepted** | 2027-01-01 | M2.2 |
 | D-39 | Decks are not limited by distance at first, so they aren't empty while there are few people. Onboarding still asks for a zip, for meeting suggestions and to turn the limit on later without asking again. Costs: some pairs will live too far apart to meet, and fewer meetups means less venue revenue and a weaker meetup metric (D-19) until the limit is on | **Accepted** | 2027-01-01 | M2.2 |
 | D-40 | Under-18s confirm their age, are then blocked with the account kept (`status = ineligible`), and the birth date is not stored. Deleting an account erases private details and keeps a tombstone row. Consequence: a blocked person who deletes their Clerk account could register again, so Clerk self-deletion should be off until an in-app deletion flow exists (founder to confirm the setting; not yet changed) | Proposed | 2027-01-01 | M2.2 |
+| D-41 | Photos are served through a route that checks the viewer, not signed Blob URLs, so access ends the moment it should. If storage fails while a photo is being replaced or an account deleted, a file can be left behind in private storage, unreachable through the app. A daily sweep must remove unreferenced files and finish deleted accounts that still have a photo key before there are real users | Proposed | 2027-01-01 | M2.2 |
 
 ---
 

@@ -110,12 +110,12 @@ profiles {
   user_id uuid PK, clerk_user_id text UNIQUE NOT NULL
   status (active|suspended|banned|deleted|ineligible), birth_date date      -- 18+ checked in app; null until confirmed, never stored for under-18s
   phone_verified_at timestamptz                                      -- required before first answer
-  zip char(5) NOT NULL → zcta.zip, radius_miles smallint NOT NULL DEFAULT 10 CHECK (2..50)
-  lat, lng real NOT NULL                                             -- copied from zcta centroid
+  zip char(5) → zcta.zip, radius_miles smallint NOT NULL DEFAULT 10 CHECK (2..50)
+  lat, lng real                                                      -- copied from zcta centroid
   open_to connection_type[] NOT NULL DEFAULT '{penpal,platonic}'
   interests text[] DEFAULT '{}'                                      -- venue relevance (O-8)
   -- reveal profile (D-25): required at onboarding, shown only to matches
-  first_name varchar(40) NOT NULL, city varchar(80) NOT NULL, photo_blob_key text NOT NULL
+  first_name varchar(40), city varchar(80), photo_blob_key text   -- null until the profile step
   bio varchar(300), pronouns varchar(30), contact_methods jsonb      -- [{kind, value}]
   responsiveness real NOT NULL DEFAULT 1.0, strikes smallint DEFAULT 0, trust_level smallint DEFAULT 0
   last_active_at, onboarded_at, created_at, deleted_at
@@ -352,7 +352,7 @@ RESEND_API_KEY, EMAIL_FROM
 VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 AI_GATEWAY_API_KEY (or Vercel OIDC), OPENAI_API_KEY       # moderation endpoint
 PLACES_API_KEY                                            # Google Places or Foursquare
-BLOB_READ_WRITE_TOKEN                                     # private Blob (or OIDC)
+BLOB_STORE_ID (OIDC on Vercel) or BLOB_READ_WRITE_TOKEN   # private Blob
 POSTHOG_KEY, POSTHOG_HOST, SENTRY_DSN
 ```
 
