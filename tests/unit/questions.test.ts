@@ -194,14 +194,15 @@ describe("saveQuestion", () => {
     expect(await events(u)).toHaveLength(1);
   });
 
-  // PGlite has a single connection, so these saves run one after the other and
-  // this can't prove the race is safe. That was checked on real Postgres.
-  it("leaves one current row when two saves arrive together", async () => {
+  // Checks the outcome, not the race: PGlite has a single connection, so these
+  // saves run one after the other. The race was checked on real Postgres.
+  it("accepts two saves sent at once and ends with one current row", async () => {
     const u = await readyUser();
-    await Promise.allSettled([
+    const results = await Promise.allSettled([
       saveQuestion(t.db, u, { position: 1, text: Q1 }),
       saveQuestion(t.db, u, { position: 1, text: Q2 }),
     ]);
+    expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled"]);
     const current = (await rows(u, 1)).filter((r) => r.isCurrent);
     expect(current).toHaveLength(1);
   });
@@ -254,7 +255,18 @@ describe("saveQuestion", () => {
     expect(await rows(u, 2)).toHaveLength(0);
   });
 
-  it("lets a person change a question back to its own old text", async () => {
+  it("lets a person go back to an earlier text, as a new version", async () => {
+    const u = await readyUser();
+    for (const text of [Q1, Q2, Q1]) {
+      await saveQuestion(t.db, u, { position: 1, text });
+    }
+    const all = await rows(u, 1);
+    expect(all.map((r) => r.text).sort()).toEqual([Q1, Q1, Q2].sort());
+    expect(all.filter((r) => r.isCurrent)).toHaveLength(1);
+    expect((await currentQuestions(t.db, u))[0]?.text).toBe(Q1);
+  });
+
+  it("doesn't count a small edit as a repeat of the question it replaces", async () => {
     const u = await readyUser();
     await saveQuestion(t.db, u, { position: 1, text: Q1 });
     await saveQuestion(t.db, u, {
