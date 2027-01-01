@@ -2,6 +2,7 @@ import "server-only";
 import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { getViewer, type Viewer } from "~/server/auth";
+import { errorName } from "~/server/error-name";
 
 export type ActionResult<T> =
   | { ok: true; data: T }
@@ -18,7 +19,8 @@ export type ActionError =
   | "invalid_input"
   | "rate_limited"
   | "conflict"
-  | "not_found";
+  | "not_found"
+  | "unavailable";
 
 export class ActionFailure extends Error {
   constructor(
@@ -86,10 +88,9 @@ export function action<S extends z.ZodType, T>(
  * text), so unexpected errors can still be traced.
  */
 function sanitizeError(e: unknown): Error {
-  const name = e instanceof Error ? e.constructor.name : typeof e;
   const code = findPgCode(e);
   const safe = new Error(
-    `Server action failed (${name}${code ? `, code ${code}` : ""})`,
+    `Server action failed (${errorName(e)}${code ? `, code ${code}` : ""})`,
   );
   safe.stack = `${safe.name}: ${safe.message}${safeFrames(e)}`;
   return safe;

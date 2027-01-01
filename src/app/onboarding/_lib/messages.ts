@@ -21,6 +21,7 @@ export function failureMessage(
   }
 }
 
+export const mutedClass = "text-black/60 dark:text-white/60";
 export const errorClass = "text-sm text-red-600 dark:text-red-400";
 export const inputClass =
   "min-h-11 w-full rounded-lg border border-black/20 bg-transparent px-3 text-base dark:border-white/20";

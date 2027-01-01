@@ -76,7 +76,7 @@ Vertical slices, each deployable to a preview.
 - The `action()` wrapper, `domain_events`, PostHog and Sentry.
 - **Exit:** sign in on a preview, get redirected to onboarding.
 
-### M2.2 Onboarding & questions (2 weeks)
+### M2.2 Onboarding & questions (2 weeks): built
 
 - 18+ date-of-birth gate, Clerk phone verification, zip code.
 - **All 7 questions:** starter library (about 100 to begin with), the ported quality ladder and built-in advice. The AI coach is deferred (D-36).
@@ -120,6 +120,7 @@ Vertical slices, each deployable to a preview.
 
 - Resend email, web push and the PWA manifest. Quiet hours.
 - BotID and rate rules. CSP and headers.
+- Photo clean-up: a daily sweep deletes photo files no profile points at, and retries deleted accounts that still have a photo key (D-41). Required before real users.
 - ToS, privacy policy and guidelines (including venue-partner disclosure). US-only.
 - NCMEC registration and SOP, the TAKE IT DOWN channel, export and delete.
 - **Exit:** the safety checklist ([00 §4](00-viability-assessment.md)) is fully green.

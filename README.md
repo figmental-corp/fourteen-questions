@@ -8,7 +8,7 @@ Trade fourteen questions with someone new. There are no photos, no names and no 
 
 ## Status
 
-Restarting in Dec 2026 with a rewrite. The 2024 prototype is preserved at the `legacy-2024` tag and branch. Current milestone: **M2.1, scaffold** (see [roadmap](docs/04-roadmap.md)).
+Restarting in Dec 2026 with a rewrite. The 2024 prototype is preserved at the `legacy-2024` tag and branch. Current milestone: **M2.2, onboarding and questions**. It is built, and waits for a photo store and a check on a preview (see [roadmap](docs/04-roadmap.md)).
 
 ## Stack
 
@@ -37,6 +37,12 @@ Onboarding needs the zip data and the starter questions, and `npm run db:migrate
    `src/proxy.ts` reads `metadata.onboarded` from the token to run the onboarding redirect without a database call.
 3. **Webhooks:** add an endpoint at `https://<host>/api/webhooks/clerk` subscribed to `user.created` and `user.deleted`. Put its signing secret in `CLERK_WEBHOOK_SIGNING_SECRET`. For local development, use a tunnel (for example `ngrok http 3000`).
 4. Enable **phone number** as a sign-up identifier and require verification (D-13).
+
+### Photo storage (one time)
+
+Create a **private** Blob store in Vercel (**Storage → Create → Blob**) and connect it to the project. Connecting it sets the variables the app needs on Vercel.
+
+Locally the store is optional. Without it the app builds and runs, but photo uploads show an error, and a photo is required to finish onboarding. To upload from your machine, set `BLOB_READ_WRITE_TOKEN` (see `.env.example`).
 
 ## Scripts
 

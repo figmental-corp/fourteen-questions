@@ -3,6 +3,7 @@ import {
   firstMissingPosition,
   nextStep,
   type OnboardingStep,
+  type ProfileProgress,
 } from "~/server/services/onboarding";
 
 export const STEP_PATH: Record<Exclude<OnboardingStep, "questions">, string> & {
@@ -11,11 +12,18 @@ export const STEP_PATH: Record<Exclude<OnboardingStep, "questions">, string> & {
   age: "/onboarding/age",
   location: "/onboarding/location",
   questions: (position) => `/onboarding/questions/${position}`,
+  profile: "/onboarding/profile",
   done: "/onboarding/done",
 };
 export const CLOSED_PATH = "/onboarding/closed";
 
-const ORDER: OnboardingStep[] = ["age", "location", "questions", "done"];
+const ORDER: OnboardingStep[] = [
+  "age",
+  "location",
+  "questions",
+  "profile",
+  "done",
+];
 
 /** Path for a step; "questions" needs the position (default: the first). */
 export function pathFor(step: OnboardingStep, question?: number | null) {
@@ -31,7 +39,7 @@ export function pathFor(step: OnboardingStep, question?: number | null) {
  * the first incomplete step or missing question is not.
  */
 export function redirectFor(
-  p: Pick<Viewer, "status" | "birthDate" | "zip">,
+  p: Pick<Viewer, "status" | "birthDate" | "zip"> & ProfileProgress,
   requested: OnboardingStep,
   positions: number[],
   position = 1,

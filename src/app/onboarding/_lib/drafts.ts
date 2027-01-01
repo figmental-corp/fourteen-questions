@@ -1,7 +1,12 @@
-// Unsaved question text, kept on this device only. Pure apart from the storage
-// it is given, which may be missing, blocked or full.
-import { normalizeQuestion, sameQuestion } from "~/lib/question-rules";
+// Unsaved questions and the unsaved bio, kept on this device only. Pure apart
+// from the storage it is given, which may be missing, blocked or full.
+// Functions that compare text take `clean`, which gives the text as the server
+// would save it. It defaults to the rule for questions.
+import { normalizeQuestion } from "~/lib/question-rules";
 
+type Clean = (text: string) => string;
+
+/** `libraryId` is for questions; the bio leaves it null. */
 export type Draft = { text: string; libraryId: string | null };
 
 const KEY_PREFIX = "fq:draft:";
@@ -9,17 +14,19 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const userPrefix = (userId: string) => `${KEY_PREFIX}${userId}:`;
 
-/** Includes the person, so two people sharing a phone never see each other's. */
-export function draftKey(userId: string, position: number): string {
-  return `${userPrefix(userId)}${position}`;
+/** For a question's position, or the bio. Includes the person, so two people sharing a phone never see each other's. */
+export function draftKey(userId: string, slot: number | "bio"): string {
+  return `${userPrefix(userId)}${slot}`;
 }
 
 /** The draft, or null if it is blank or adds nothing to the saved text. */
-export function draftToKeep(draft: Draft, savedText: string): Draft | null {
-  return normalizeQuestion(draft.text) === "" ||
-    sameQuestion(draft.text, savedText)
-    ? null
-    : draft;
+export function draftToKeep(
+  draft: Draft,
+  savedText: string,
+  clean: Clean = normalizeQuestion,
+): Draft | null {
+  const text = clean(draft.text);
+  return text === "" || text === clean(savedText) ? null : draft;
 }
 
 /**
@@ -30,11 +37,12 @@ export function initialDraft(
   saved: Draft,
   stored: Draft | null,
   typed: string,
+  clean: Clean = normalizeQuestion,
 ): Draft {
-  if (typed !== saved.text && normalizeQuestion(typed) !== "") {
+  if (typed !== saved.text && clean(typed) !== "") {
     return { text: typed, libraryId: saved.libraryId };
   }
-  return (stored && draftToKeep(stored, saved.text)) ?? saved;
+  return (stored && draftToKeep(stored, saved.text, clean)) ?? saved;
 }
 
 /** True if the box starts with a stored draft in place of saved text. */

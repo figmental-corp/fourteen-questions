@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "../helpers/db";
 
@@ -14,9 +15,12 @@ const {
   getProgress,
   nextStep,
   saveBirthDate,
+  saveProfile,
   saveZip,
   zipSchema,
 } = await import("~/server/services/onboarding");
+const { savePhoto } = await import("~/server/services/photos");
+const { memoryPhotoStore } = await import("../helpers/photo-store");
 const { saveQuestion } = await import("~/server/services/questions");
 
 // 20:00 UTC is noon on 2027-01-01 in Los Angeles.
@@ -50,20 +54,30 @@ const profileOf = async (userId: string) => {
 
 describe("nextStep", () => {
   const all = [1, 2, 3, 4, 5, 6, 7];
-  it("walks age, location, questions, done", () => {
-    expect(nextStep({ birthDate: null, zip: null }, [])).toBe("age");
-    expect(nextStep({ birthDate: "1990-01-01", zip: null }, [])).toBe(
-      "location",
-    );
-    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" }, [])).toBe(
-      "questions",
-    );
-    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" }, [1, 2])).toBe(
-      "questions",
-    );
-    expect(nextStep({ birthDate: "1990-01-01", zip: "11216" }, all)).toBe(
-      "done",
-    );
+  const none = { firstName: null, city: null, photoBlobKey: null };
+  const full = { firstName: "Sam", city: "Brooklyn", photoBlobKey: "p.jpg" };
+  const aged = { birthDate: "1990-01-01", zip: null, ...none };
+  const located = { ...aged, zip: "11216" };
+  it("walks age, location, questions, profile, done", () => {
+    expect(nextStep({ birthDate: null, zip: null, ...none }, [])).toBe("age");
+    expect(nextStep(aged, [])).toBe("location");
+    expect(nextStep(located, [])).toBe("questions");
+    expect(nextStep(located, [1, 2])).toBe("questions");
+    expect(nextStep(located, all)).toBe("profile");
+    expect(nextStep({ ...located, ...full }, all)).toBe("done");
+  });
+
+  it.each([
+    ["first name", { firstName: null }],
+    ["town", { city: null }],
+    ["photo", { photoBlobKey: null }],
+    ["first name (empty)", { firstName: "" }],
+  ])("stays on profile when the %s is missing", (_, missing) => {
+    expect(nextStep({ ...located, ...full, ...missing }, all)).toBe("profile");
+  });
+
+  it("does not need bio, pronouns or interests", () => {
+    expect(nextStep({ ...located, ...full }, all)).toBe("done");
   });
 });
 
@@ -108,7 +122,7 @@ describe("getProgress", () => {
     });
     for (const position of [4, 5, 6, 7]) await save(u.userId, position);
     expect(await getProgress(t.db, u)).toEqual({
-      step: "done",
+      step: "profile",
       question: null,
     });
   });
@@ -326,5 +340,161 @@ describe("zipSchema", () => {
     expect(zipSchema.parse(" 11216 ")).toBe("11216");
     expect(zipSchema.safeParse("1121").success).toBe(false);
     expect(zipSchema.safeParse("abcde").success).toBe(false);
+  });
+});
+
+describe("saveProfile", () => {
+  const texts = [
+    "What did you love doing as a kid?",
+    "Which place has surprised you most?",
+    "What is a small habit you are proud of?",
+    "Who taught you something you still use?",
+    "What would you build with a free month?",
+    "What is the best meal you ever cooked?",
+    "Where would you go for a perfect quiet day?",
+  ];
+  const input = { firstName: "Sam", city: "Brooklyn" };
+  const ready = async (count = 7) => {
+    const u = await newUser();
+    await saveBirthDate(t.db, u.userId, "1990-01-01", NOW);
+    await saveZip(t.db, u.userId, "11216");
+    for (let position = 1; position <= count; position++) {
+      await saveQuestion(t.db, u.userId, {
+        position,
+        text: texts[position - 1] ?? "",
+      });
+    }
+    return u;
+  };
+  const profileEvents = async (userId: string) =>
+    (await eventsFor(userId)).filter(
+      (e) => (e.props as { step?: string }).step === "profile",
+    );
+  const jpeg = () =>
+    sharp({
+      create: {
+        width: 40,
+        height: 40,
+        channels: 3,
+        background: { r: 200, g: 100, b: 50 },
+      },
+    })
+      .png()
+      .toBuffer();
+
+  it("saves every field, cleaned, and reports nothing private", async () => {
+    const u = await ready();
+    await saveProfile(t.db, u.userId, {
+      firstName: "  St.\u200B John's  ",
+      city: "Brooklyn",
+      bio: "Line one\n\n\n\nLine two",
+      pronouns: "they/them",
+      interests: ["music", "coffee", "music"],
+    });
+    const row = await profileOf(u.userId);
+    expect(row.firstName).toBe("St. John's");
+    expect(row.city).toBe("Brooklyn");
+    expect(row.bio).toBe("Line one\n\nLine two");
+    expect(row.pronouns).toBe("they/them");
+    expect(row.interests).toEqual(["coffee", "music"]);
+    for (const e of await eventsFor(u.userId)) {
+      expect(JSON.stringify(e.props)).not.toMatch(/John|Brooklyn|Line one/);
+    }
+  });
+
+  it("clears an optional field when it is sent empty", async () => {
+    const u = await ready();
+    await saveProfile(t.db, u.userId, {
+      ...input,
+      bio: "Hello",
+      pronouns: "she/her",
+      interests: ["books"],
+    });
+    await saveProfile(t.db, u.userId, {
+      ...input,
+      bio: "  ",
+      pronouns: "",
+      interests: [],
+    });
+    const row = await profileOf(u.userId);
+    expect(row.bio).toBeNull();
+    expect(row.pronouns).toBeNull();
+    expect(row.interests).toEqual([]);
+  });
+
+  it("refuses before all seven questions are saved", async () => {
+    const u = await ready(6);
+    await expect(saveProfile(t.db, u.userId, input)).rejects.toMatchObject({
+      error: "conflict",
+    });
+    expect((await profileOf(u.userId)).firstName).toBeNull();
+  });
+
+  it("refuses an inactive account", async () => {
+    const u = await ready();
+    await t.db
+      .update(profiles)
+      .set({ status: "suspended" })
+      .where(eq(profiles.userId, u.userId));
+    await expect(saveProfile(t.db, u.userId, input)).rejects.toMatchObject({
+      error: "conflict",
+    });
+  });
+
+  it("rejects bad input without echoing it", async () => {
+    const u = await ready();
+    const error = await saveProfile(t.db, u.userId, {
+      firstName: "\u200B  ",
+      city: "Secretville",
+    }).catch((e) => e);
+    expect(error).toBeInstanceOf(ActionFailure);
+    expect(error).toMatchObject({
+      error: "invalid_input",
+      message: "Enter your first name.",
+    });
+    await expect(
+      saveProfile(t.db, u.userId, {
+        ...input,
+        interests: ["nope" as never],
+      }),
+    ).rejects.toMatchObject({ error: "invalid_input" });
+    expect((await profileOf(u.userId)).firstName).toBeNull();
+  });
+
+  it("records the profile step once, text last", async () => {
+    const u = await ready();
+    const store = memoryPhotoStore();
+    await savePhoto(t.db, store, u.userId, await jpeg());
+    expect(await profileEvents(u.userId)).toHaveLength(0);
+    await saveProfile(t.db, u.userId, input);
+    expect(await profileEvents(u.userId)).toHaveLength(1);
+    await saveProfile(t.db, u.userId, { ...input, bio: "edited" });
+    await savePhoto(t.db, store, u.userId, await jpeg());
+    expect(await profileEvents(u.userId)).toHaveLength(1);
+  });
+
+  it("records the profile step once, photo last", async () => {
+    const u = await ready();
+    const store = memoryPhotoStore();
+    await saveProfile(t.db, u.userId, input);
+    expect(await profileEvents(u.userId)).toHaveLength(0);
+    await savePhoto(t.db, store, u.userId, await jpeg());
+    expect(await profileEvents(u.userId)).toHaveLength(1);
+    await saveProfile(t.db, u.userId, { ...input, city: "Queens" });
+    await savePhoto(t.db, store, u.userId, await jpeg());
+    expect(await profileEvents(u.userId)).toHaveLength(1);
+  });
+
+  it("records the step once when text and photo arrive together", async () => {
+    const u = await ready();
+    const store = memoryPhotoStore();
+    const bytes = await jpeg();
+    await Promise.all([
+      saveProfile(t.db, u.userId, input),
+      savePhoto(t.db, store, u.userId, bytes),
+      saveProfile(t.db, u.userId, input),
+      savePhoto(t.db, store, u.userId, bytes),
+    ]);
+    expect(await profileEvents(u.userId)).toHaveLength(1);
   });
 });
