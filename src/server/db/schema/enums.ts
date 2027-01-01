@@ -5,6 +5,7 @@ export const accountStatus = pgEnum("account_status", [
   "suspended",
   "banned",
   "deleted",
+  "ineligible",
 ]);
 
 /** romantic exists in the schema but is flag-gated until after the beta (D-02). */
