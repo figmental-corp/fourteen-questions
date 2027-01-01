@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { submitZip } from "~/server/actions/onboarding";
 import {
+  errorClass,
   failureMessage,
   inputClass,
   NETWORK_MESSAGE,
@@ -29,7 +30,7 @@ export function ZipForm({ initialZip }: { initialZip: string }) {
       const result = await submitZip({ zip });
       if (result.ok) {
         // Stay disabled while the next page loads.
-        router.push("/onboarding/done");
+        router.push("/onboarding");
         return;
       }
       if (result.error === "conflict" || result.error === "forbidden") {
@@ -66,7 +67,7 @@ export function ZipForm({ initialZip }: { initialZip: string }) {
         when you and a match live close enough.
       </p>
       {error && (
-        <p id={errorId} role="alert" className="mt-2 text-sm text-red-600">
+        <p id={errorId} role="alert" className={`mt-2 ${errorClass}`}>
           {error}
         </p>
       )}

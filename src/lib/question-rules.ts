@@ -10,6 +10,13 @@
 
 export const QUESTION_MIN = 10;
 export const QUESTION_MAX = 200;
+/** How many questions each person writes. */
+export const QUESTION_COUNT = 7;
+
+/** Longest raw text accepted, before normalising, so huge pastes cost nothing. */
+export const RAW_TEXT_MAX = 2000;
+export const RAW_TEXT_MESSAGE =
+  "That's far too long for a question. Try trimming it.";
 
 /** Longest text advice will look at; anything longer is blocked on save anyway. */
 const ADVICE_SCAN_LIMIT = QUESTION_MAX * 4;
@@ -73,6 +80,24 @@ function codePointLength(text: string): number {
   let n = 0;
   for (const _ of text) n++;
   return n;
+}
+
+/** Length of the text as it would be saved. Counters use this to match the server. */
+export function questionLength(text: string): number {
+  return codePointLength(normalizeQuestion(text));
+}
+
+/** Whether two texts would be saved as the same question. */
+export function sameQuestion(a: string, b: string): boolean {
+  return normalizeQuestion(a) === normalizeQuestion(b);
+}
+
+/** Compares questions ignoring case, spacing and final punctuation. */
+export function duplicateKey(text: string): string {
+  return normalizeQuestion(text)
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\p{P}\s]+$/u, "");
 }
 
 /** Lowercased, compatibility-folded (full-width letters, ligatures) text for pattern checks. */
@@ -279,8 +304,7 @@ const IDENTITY_PATTERNS = [
 
 /** Why this question cannot be saved, or null. Normalises its input first. */
 export function blockReason(text: string): BlockReason | null {
-  const normalized = normalizeQuestion(text);
-  const length = codePointLength(normalized);
+  const length = questionLength(text);
   if (length < QUESTION_MIN) return "too_short";
   if (length > QUESTION_MAX) return "too_long";
 

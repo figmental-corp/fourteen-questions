@@ -1,6 +1,8 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { z } from "zod";
+import { RAW_TEXT_MAX, RAW_TEXT_MESSAGE } from "~/lib/question-rules";
 import { db } from "~/server/db";
 import {
   saveBirthDate,
@@ -26,11 +28,14 @@ export const submitZip = action(
 export const submitQuestion = action(
   z.object({
     position: z.number().int(),
-    text: z
-      .string()
-      .max(2000, "That's far too long for a question. Try trimming it."),
+    text: z.string().max(RAW_TEXT_MAX, RAW_TEXT_MESSAGE),
     libraryId: z.string().max(64).nullish(),
   }),
-  ({ viewer, input }) => saveQuestion(db(), viewer.userId, input),
+  async ({ viewer, input }) => {
+    await saveQuestion(db(), viewer.userId, input);
+    // Drops pages kept for the browser's Back button, which would otherwise
+    // reopen with the text from before this save.
+    refresh();
+  },
   { allowNotOnboarded: true },
 );

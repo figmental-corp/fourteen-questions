@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ageOn, isPlausibleBirthDate, todayPacific } from "~/lib/age";
 import { submitBirthDate } from "~/server/actions/onboarding";
 import {
+  errorClass,
   failureMessage,
   inputClass,
   NETWORK_MESSAGE,
@@ -97,7 +98,7 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
           You&apos;re {age}, is that right?
         </h2>
         {error && (
-          <p id={errorId} role="alert" className="mt-3 text-sm text-red-600">
+          <p id={errorId} role="alert" className={`mt-3 ${errorClass}`}>
             {error}
           </p>
         )}
@@ -147,7 +148,7 @@ export function AgeForm({ confirmed }: { confirmed: boolean }) {
         className={`${inputClass} mt-1`}
       />
       {error && (
-        <p id={errorId} role="alert" className="mt-2 text-sm text-red-600">
+        <p id={errorId} role="alert" className={`mt-2 ${errorClass}`}>
           {error}
         </p>
       )}

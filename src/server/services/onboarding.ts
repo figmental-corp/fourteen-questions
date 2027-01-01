@@ -2,12 +2,13 @@ import "server-only";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { ageOn, isPlausibleBirthDate, MIN_AGE, todayPacific } from "~/lib/age";
+import { QUESTION_COUNT } from "~/lib/question-rules";
 import { ActionFailure } from "~/server/actions/action";
 import type { Viewer } from "~/server/auth";
 import type { Db } from "~/server/db";
 import { profiles, zcta } from "~/server/db/schema";
 import { recordEvent } from "./analytics";
-import { currentQuestions, QUESTION_COUNT } from "./questions";
+import { currentQuestions } from "./questions";
 
 export type OnboardingStep = "age" | "location" | "questions" | "done";
 

@@ -1,6 +1,10 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { BLOCK_MESSAGES } from "~/lib/question-rules";
+import {
+  BLOCK_MESSAGES,
+  RAW_TEXT_MAX,
+  RAW_TEXT_MESSAGE,
+} from "~/lib/question-rules";
 import { createTestDb } from "../helpers/db";
 
 vi.mock("server-only", () => ({}));
@@ -190,6 +194,8 @@ describe("saveQuestion", () => {
     expect(await events(u)).toHaveLength(1);
   });
 
+  // PGlite has a single connection, so these saves run one after the other and
+  // this can't prove the race is safe. That was checked on real Postgres.
   it("leaves one current row when two saves arrive together", async () => {
     const u = await readyUser();
     await Promise.allSettled([
@@ -216,6 +222,20 @@ describe("saveQuestion", () => {
     expect(short.message).toBe(BLOCK_MESSAGES.too_short);
     expect(await rows(u)).toHaveLength(0);
     expect(await events(u)).toHaveLength(0);
+  });
+
+  it("rejects very long raw text even when it would trim down to fit", async () => {
+    const u = await readyUser();
+    const padded = Q1.padEnd(RAW_TEXT_MAX + 1, " ");
+    const e = await failure(
+      saveQuestion(t.db, u, { position: 1, text: padded }),
+    );
+    expect(e.error).toBe("invalid_input");
+    expect(e.message).toBe(RAW_TEXT_MESSAGE);
+    expect(await rows(u)).toHaveLength(0);
+
+    await saveQuestion(t.db, u, { position: 1, text: padded.slice(0, -1) });
+    expect((await currentQuestions(t.db, u))[0]?.text).toBe(Q1);
   });
 
   it("rejects a repeat of another position ignoring case, spacing and final punctuation", async () => {
