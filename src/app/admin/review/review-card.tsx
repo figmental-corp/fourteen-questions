@@ -105,9 +105,9 @@ export function ReviewCard({
             type="button"
             disabled={pending}
             className={primaryButtonClass}
-            onClick={() => send({ decision: "approve" }, "Approved.")}
+            onClick={() => send({ decision: "approve" }, "Marked as fine.")}
           >
-            Approve
+            Looks fine
           </button>
           <button
             type="button"

@@ -19,8 +19,8 @@ export default async function ReviewPage() {
       <h1 className="text-2xl font-bold">Questions to review</h1>
       <p className={`mt-2 ${mutedClass}`}>
         {total === 0
-          ? "Nothing to review right now."
-          : `${total} waiting, oldest first. Nobody else sees a question until it's approved.`}
+          ? "You've looked at everything."
+          : `${total} you haven't looked at, oldest first. They're already in use, so this is optional. Send one back only if it breaks the rules.`}
       </p>
       <ul className="mt-6 space-y-4">
         {items.map((item) => (
