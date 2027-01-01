@@ -444,6 +444,12 @@ describe("the question library", () => {
   it("has about 100 questions", () => {
     expect(rows.length).toBeGreaterThanOrEqual(100);
   });
+  it("still has the idea suggested for a worn topic", () => {
+    const advice = adviceFor("What is your favorite color?");
+    expect(advice?.kind).toBe("worn_topic");
+    // Every question in the file is active; removed ones are deactivated.
+    expect(rows.map((r) => r[3])).toContain(advice?.example);
+  });
   it.each(
     rows.map((r) => [r[3] ?? ""]),
   )("%s is not blocked and has no advice", (text) => {
