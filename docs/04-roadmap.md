@@ -76,7 +76,7 @@ Vertical slices, each deployable to a preview.
 - The `action()` wrapper, `domain_events`, PostHog and Sentry.
 - **Exit:** sign in on a preview, get redirected to onboarding.
 
-### M2.2 Onboarding & questions (2 weeks): questions are live; the profile step needs a private Blob store and a check on a preview
+### M2.2 Onboarding & questions (2 weeks): built
 
 - 18+ date-of-birth gate, Clerk phone verification, zip code.
 - **All 7 questions:** starter library (about 100 to begin with), the ported quality ladder and built-in advice. The AI coach is deferred (D-36).
