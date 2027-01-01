@@ -8,7 +8,10 @@ import { recordEvent } from "./analytics";
 
 const PAGE_SIZE = 20;
 
-/** Current questions waiting for a person, from members who finished onboarding. */
+/**
+ * Current questions no reviewer has looked at, from members who finished
+ * onboarding. They are in use meanwhile: only "needs_edit" takes one out (D-45).
+ */
 const waiting = and(
   eq(questions.isCurrent, true),
   eq(questions.modStatus, "pending"),

@@ -153,7 +153,7 @@ export async function saveQuestion(
       text,
       source,
       libraryId,
-      // Library wording is already checked; anything else waits for review.
+      // Pending questions are in use; it only means no reviewer has looked (D-45).
       modStatus: source === "library" ? "approved" : "pending",
     });
 
