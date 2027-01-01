@@ -85,11 +85,11 @@ Messaging a stranger out of the blue is stigmatized, especially for men approach
 
 1. **Sign-up and onboarding:**
    - Clerk sign-in (D-04), 18+ date of birth, phone verification (D-13).
-   - Zip code and travel radius (D-24).
-   - Intent (penpal / platonic) and optional interests.
+   - Zip code. Travel radius comes later (D-24, D-39).
+   - Optional interests, as part of the private profile (D-38).
    - **All 7 questions** with a starter library, quality ladder and AI coach (D-21).
    - Reveal profile: first name, age, city, photo (+ optional bio) (D-25).
-2. **Deck:** mutual-radius filter, about 12 cards a day, Answer / Save / Hide / Skip / Report, and the intro question leaves decks when its author is full.
+2. **Deck:** everyone at first, with the mutual-radius filter off (D-39), about 12 cards a day, Answer / Save / Hide / Skip / Report, and the intro question leaves decks when its author is full.
 3. **Quests:**
    - Alternating questions; locked question sets.
    - Free-form ion threads.

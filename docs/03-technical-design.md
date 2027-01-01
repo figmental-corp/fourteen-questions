@@ -217,7 +217,7 @@ domain_events (append-only), surveys
 2. Re-check the conditions:
    - the Guest is phone-verified and has a free slot;
    - the Host is eligible, has a free slot, and is under the pending-first-reply cap;
-   - mutual radius still holds;
+   - mutual radius still holds (off for now, D-39);
    - no pair history, blocks or hides exist.
 3. If any check fails, save the draft and return `author_busy`.
 4. Insert:

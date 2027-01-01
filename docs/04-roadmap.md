@@ -20,10 +20,10 @@ Each phase ends at a **gate**. Don't move past a gate on optimism.
 | # | Task | Status |
 |---|---|---|
 | 0.1 | **Revoke the MongoDB Atlas `localdev` credential and delete the cluster** (leaked in git history) | ✅ 2026-12-31 |
-| 0.2 | **Take down or protect the old Vercel deployment** (2024 build with critical CVEs) | ☐ |
-| 0.3 | Check the Neon project left from Vercel Postgres; delete it or reuse it | ☐ |
-| 0.4 | Move the Vercel project off Node 20 | ☐ |
-| 0.5 | Tag and branch `legacy-2024` at `75e8ff2` | ☐ |
+| 0.2 | **Take down or protect the old Vercel deployment** (2024 build with critical CVEs) | ✅ 2027-01-01 |
+| 0.3 | Check the Neon project left from Vercel Postgres; delete it or reuse it (reused, D-34) | ✅ 2027-01-01 |
+| 0.4 | Move the Vercel project off Node 20 | ✅ 2027-01-01 |
+| 0.5 | Tag and branch `legacy-2024` at `75e8ff2` | ✅ 2027-01-01 |
 | 0.6 | Founder decisions recorded (05 / 06) | ✅ 2026-12-11 |
 | 0.7 | Delete the March 2026 product-team plan | ✅ 2026-12-11 |
 | 0.8 | Record the launch metro name (O-1) and list 10–20 candidate venues (cafés, casual restaurants, activities) for later outreach | ☐ |
@@ -68,7 +68,7 @@ Each phase ends at a **gate**. Don't move past a gate on optimism.
 
 Vertical slices, each deployable to a preview.
 
-### M2.1 Scaffold (2 weeks)
+### M2.1 Scaffold (2 weeks): exit met 2027-01-01; zip data, PostHog and Sentry still to do
 
 - Next.js 16, TypeScript, Tailwind 4, shadcn, lint, Vitest, Playwright, GitHub Actions CI.
 - Neon + Drizzle schema v1 ([03 §4](03-technical-design.md)), the first migration, and the ZCTA centroid seed.
@@ -78,9 +78,9 @@ Vertical slices, each deployable to a preview.
 
 ### M2.2 Onboarding & questions (2 weeks)
 
-- 18+ date-of-birth gate, Clerk phone verification, zip and radius, intent, interests.
+- 18+ date-of-birth gate, Clerk phone verification, zip code.
 - **All 7 questions:** starter library (about 100 to begin with), the ported quality ladder and the AI coach.
-- Reveal profile, with the photo stored in private Blob.
+- Reveal profile with optional interests, and the photo stored in private Blob.
 - **Exit:** a new user completes onboarding. Questions are stored as versioned rows with moderation status.
 
 ### M2.3 Moderation core (1–2 weeks)
@@ -102,15 +102,17 @@ Vertical slices, each deployable to a preview.
 
 ### M2.5 Deck (1–2 weeks)
 
-- `discovery_pool`, mutual-radius filter, daily materialized deck, weighted random selection.
+- `discovery_pool`, no distance filter yet (D-39), daily materialized deck, weighted random selection.
 - Answer / Save / Hide / Skip / Report on the ported card UI.
 - **Exit:** with 30 seeded test users spread across zips, every filter and cap holds.
 
 ### M2.6 Reveal & hand-off (2 weeks)
 
+- Add `activity_partner` to `connection_type` (D-37).
+- Decide how to tell pairs who live far apart, without giving away where (D-39).
 - Sealed choices, the overlap transaction, the reveal ceremony, kind close.
 - Contact swap and Connections screen.
-- **Venue suggestions:** midpoint, Places API, relevance gate, partner boost and "Partner" labels. There are no partners yet, so it runs on manual seed rows.
+- **Venue suggestions** (activity-partner and friend matches, D-37): midpoint, Places API, relevance gate, partner boost and "Partner" labels. There are no partners yet, so it runs on manual seed rows.
 - Meetup acceptance, the "Did you meet?" follow-up, and coupon display and redemption logging.
 - **Exit:** a full E2E run from signup to quest to match to meetup suggestion to follow-up.
 
@@ -173,6 +175,8 @@ Vertical slices, each deployable to a preview.
 | Option | Prerequisites |
 |---|---|
 | **Romantic option** (D-02) | Beta complete. Gender-balance data. Stronger verification (selfie liveness, revisit D-13). CCPA SPI risk assessment. Encrypted orientation data. Scam-education interstitial. More moderation capacity |
+| **Limit by distance** (D-24, D-39) | Enough people in one metro that a 10-mile limit still fills a deck |
+| **Filter by connection type**, e.g. only looking for penpals (D-37) | Enough people nearby that filtering doesn't empty the deck |
 | **Hosted meetup nights** at partner venues | Venue demand, and matches that prefer group settings |
 | **New metros** | A playbook from metro #1: recruit density first, then venues |
 | **Native apps** | PWA retention data; an API over the service layer |
