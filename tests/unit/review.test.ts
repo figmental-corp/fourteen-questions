@@ -17,6 +17,7 @@ const { myQuestions, reviewQuestion, reviewQueue } = await import(
 );
 const { saveQuestion } = await import("~/server/services/questions");
 const { submitReview } = await import("~/server/actions/review");
+const { isAdmin } = await import("~/server/admin");
 
 afterAll(() => t.close());
 
@@ -252,5 +253,20 @@ describe("submitReview", () => {
       }),
     ).toMatchObject({ error: "invalid_input" });
     expect(await statusOf(q.id)).toBe("pending");
+  });
+
+  it("isAdmin, which guards the page, needs the role and an active account", async () => {
+    as({ status: "active", onboardedAt: null }, "admin");
+    expect(await isAdmin()).toBe(true);
+    for (const status of ["suspended", "banned", "deleted", "ineligible"]) {
+      as({ status }, "admin");
+      expect(await isAdmin(), status).toBe(false);
+    }
+    as(null, "admin");
+    expect(await isAdmin()).toBe(false);
+    as({ status: "active" }, "admin", false);
+    expect(await isAdmin()).toBe(false);
+    as({ status: "active" });
+    expect(await isAdmin()).toBe(false);
   });
 });
