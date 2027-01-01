@@ -31,6 +31,11 @@ describe("redirectFor", () => {
     expect(redirectFor(profiled, "done", all)).toBeNull();
   });
 
+  it("lets a person already onboarded in our database open the done page again", () => {
+    const onboarded = { ...profiled, onboardedAt: new Date() };
+    expect(redirectFor(onboarded, "done", all)).toBeNull();
+  });
+
   it("sends a person back from a step beyond the first incomplete one", () => {
     expect(redirectFor(fresh, "location", [])).toBe("/onboarding/age");
     expect(redirectFor(fresh, "done", [])).toBe("/onboarding/age");

@@ -4,8 +4,10 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { profileSchema } from "~/lib/profile";
 import { RAW_TEXT_MAX, RAW_TEXT_MESSAGE } from "~/lib/question-rules";
+import { onboardingClerk } from "~/server/clerk-onboarding";
 import { db } from "~/server/db";
 import { photoStore } from "~/server/photo-store";
+import { finishOnboarding } from "~/server/services/finish-onboarding";
 import {
   saveBirthDate,
   saveProfile,
@@ -63,5 +65,17 @@ export const submitPhoto = action(
 export const submitProfile = action(
   profileSchema,
   ({ viewer, input }) => saveProfile(db(), viewer.userId, input),
+  { allowNotOnboarded: true },
+);
+
+/**
+ * Re-checks every step and the phone, then sets onboarded in the database and
+ * in Clerk. A "conflict" with no custom message means a step is incomplete
+ * (send the person to /onboarding); one with a message is the phone problem.
+ * The browser must refresh its Clerk session before opening /deck.
+ */
+export const completeOnboarding = action(
+  z.object({}),
+  ({ viewer }) => finishOnboarding(db(), onboardingClerk, viewer),
   { allowNotOnboarded: true },
 );
