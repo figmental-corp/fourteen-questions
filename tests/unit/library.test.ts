@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   loadLibrary,
+  loadLibraryForDeploy,
   parseLibrary,
   readLibrary,
 } from "../../scripts/load-library.mjs";
@@ -103,6 +104,42 @@ describe("parseLibrary", () => {
     ],
   ])("rejects %s", (_name, csv) => {
     expect(() => parseLibrary(csv)).toThrow();
+  });
+});
+
+describe("loadLibraryForDeploy", () => {
+  let t: Awaited<ReturnType<typeof createTestDb>>;
+  const rows = readLibrary();
+  beforeAll(async () => {
+    t = await createTestDb();
+  });
+  afterAll(() => t.close());
+
+  const edit = () =>
+    t.query("update question_library set text = 'Edited live' where id = $1", [
+      rows[0].id,
+    ]);
+  const text = async () =>
+    (
+      await t.query("select text from question_library where id = $1", [
+        rows[0].id,
+      ])
+    ).rows[0].text;
+
+  it("fills an empty library from a preview, then leaves it alone", async () => {
+    expect(await loadLibraryForDeploy(t.query, "preview")).toBe(rows.length);
+    await edit();
+    expect(await loadLibraryForDeploy(t.query, "preview")).toBeNull();
+    expect(await text()).toBe("Edited live");
+  });
+
+  it.each([
+    "production",
+    undefined,
+  ])("always loads when VERCEL_ENV is %s", async (vercelEnv) => {
+    await edit();
+    expect(await loadLibraryForDeploy(t.query, vercelEnv)).toBe(rows.length);
+    expect(await text()).toBe(rows[0].text);
   });
 });
 

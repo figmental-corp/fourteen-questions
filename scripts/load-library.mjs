@@ -162,3 +162,20 @@ export async function loadLibrary(query) {
   }
   return rows.length;
 }
+
+/**
+ * Loads the library as part of a deploy. Previews share the live database
+ * (D-34), so one built from an older branch must not undo newer edits: it only
+ * fills a library that is still empty.
+ *
+ * @param {(sql: string, params?: unknown[]) => Promise<{ rows: any[] }>} query
+ * @param {string | undefined} vercelEnv the deploy's VERCEL_ENV
+ * @returns {Promise<number | null>} rows in the file, or null if left alone
+ */
+export async function loadLibraryForDeploy(query, vercelEnv) {
+  if (vercelEnv === "preview") {
+    const { rows } = await query("select 1 from question_library limit 1");
+    if (rows.length > 0) return null;
+  }
+  return loadLibrary(query);
+}
