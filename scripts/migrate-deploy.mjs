@@ -3,6 +3,7 @@ import { Client } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
 import { requireAppDatabase } from "./database-guard.mjs";
+import { loadLibraryForDeploy } from "./load-library.mjs";
 import { loadZcta } from "./load-zcta.mjs";
 
 // The app reads DATABASE_URL; migrations use the direct connection. Check both
@@ -23,6 +24,15 @@ try {
   console.log("Migrations are up to date.");
   const zips = await loadZcta((sql, params) => client.query(sql, params));
   console.log(`Zip data: ${zips} rows written.`);
+  const questions = await loadLibraryForDeploy(
+    (sql, params) => client.query(sql, params),
+    process.env.VERCEL_ENV,
+  );
+  console.log(
+    questions === null
+      ? "Question library: left as it is (preview deploy)."
+      : `Question library: ${questions} rows.`,
+  );
 } finally {
   await client.end();
 }

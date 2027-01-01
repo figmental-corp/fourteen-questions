@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
+    // Each PGlite suite boots and migrates a database; several at once can exceed 10s.
+    hookTimeout: 60_000,
   },
 });

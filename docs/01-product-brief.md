@@ -87,7 +87,7 @@ Messaging a stranger out of the blue is stigmatized, especially for men approach
    - Clerk sign-in (D-04), 18+ date of birth, phone verification (D-13).
    - Zip code. Travel radius comes later (D-24, D-39).
    - Optional interests, as part of the private profile (D-38).
-   - **All 7 questions** with a starter library, quality ladder and AI coach (D-21).
+   - **All 7 questions** with a starter library, quality ladder and built-in advice (D-21). The AI coach is deferred (D-36).
    - Reveal profile: first name, age, city, photo (+ optional bio) (D-25).
 2. **Deck:** everyone at first, with the mutual-radius filter off (D-39), about 12 cards a day, Answer / Save / Hide / Skip / Report, and the intro question leaves decks when its author is full.
 3. **Quests:**

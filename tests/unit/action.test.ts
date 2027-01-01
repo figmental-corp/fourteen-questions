@@ -2,14 +2,23 @@ import { inspect } from "node:util";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { failureMessage } from "~/app/onboarding/_lib/messages";
+import { RAW_TEXT_MAX, RAW_TEXT_MESSAGE } from "~/lib/question-rules";
 import { createTestDb } from "../helpers/db";
 
 vi.mock("server-only", () => ({}));
 const getViewer = vi.fn();
 vi.mock("~/server/auth", () => ({ getViewer }));
+vi.mock("~/server/db", () => ({ db: () => t.db }));
+const refresh = vi.fn();
+vi.mock("next/cache", () => ({ refresh }));
 const { action, ActionFailure } = await import("~/server/actions/action");
-const { profiles } = await import("~/server/db/schema");
-const { ensureProfile } = await import("~/server/services/onboarding");
+const { submitQuestion } = await import("~/server/actions/onboarding");
+const { profiles, zcta } = await import("~/server/db/schema");
+const { ensureProfile, saveBirthDate, saveZip } = await import(
+  "~/server/services/onboarding"
+);
+const { currentQuestions } = await import("~/server/services/questions");
 const { redirect } = await import("next/navigation");
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -113,5 +122,49 @@ describe("action()", () => {
     const fn = action(z.object({}), async () => redirect("/elsewhere"));
     const err = await fn({}).catch((e) => e);
     expect(String(err.digest)).toContain("NEXT_REDIRECT");
+  });
+});
+
+describe("submitQuestion", () => {
+  const text = "What did you love doing as a kid?";
+  let n = 0;
+  /** Someone who has reached the questions but not finished onboarding. */
+  async function signInAtQuestions() {
+    await t.db
+      .insert(zcta)
+      .values({ zip: "10001", lat: 40.75, lng: -73.99 })
+      .onConflictDoNothing();
+    const { userId } = await ensureProfile(t.db, `clerk_submit_${++n}`);
+    await saveBirthDate(t.db, userId, "1990-01-01");
+    await saveZip(t.db, userId, "10001");
+    const viewer = await ensureProfile(t.db, `clerk_submit_${n}`);
+    expect(viewer.onboardedAt).toBeNull();
+    getViewer.mockResolvedValue(viewer);
+    refresh.mockClear();
+    return userId;
+  }
+
+  it("saves for someone who hasn't finished onboarding", async () => {
+    const userId = await signInAtQuestions();
+    expect(await submitQuestion({ position: 1, text })).toMatchObject({
+      ok: true,
+    });
+    expect(await currentQuestions(t.db, userId)).toMatchObject([
+      { position: 1, text },
+    ]);
+    expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("refuses over-long raw text with a friendly message", async () => {
+    const userId = await signInAtQuestions();
+    const result = await submitQuestion({
+      position: 1,
+      text: text.padEnd(RAW_TEXT_MAX + 1, " "),
+    });
+    if (result.ok) throw new Error("expected a refusal");
+    expect(result.error).toBe("invalid_input");
+    expect(failureMessage(result, "text")).toBe(RAW_TEXT_MESSAGE);
+    expect(await currentQuestions(t.db, userId)).toEqual([]);
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

@@ -79,7 +79,7 @@ Vertical slices, each deployable to a preview.
 ### M2.2 Onboarding & questions (2 weeks)
 
 - 18+ date-of-birth gate, Clerk phone verification, zip code.
-- **All 7 questions:** starter library (about 100 to begin with), the ported quality ladder and the AI coach.
+- **All 7 questions:** starter library (about 100 to begin with), the ported quality ladder and built-in advice. The AI coach is deferred (D-36).
 - Reveal profile with optional interests, and the photo stored in private Blob.
 - **Exit:** a new user completes onboarding. Questions are stored as versioned rows with moderation status.
 

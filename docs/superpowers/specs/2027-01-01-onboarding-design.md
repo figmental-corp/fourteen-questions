@@ -1,6 +1,6 @@
 # M2.2 Onboarding & questions: design
 
-*Status: draft, awaiting founder approval. Builds on [02 §7](../../02-experience-design.md), [03 §4](../../03-technical-design.md) and the [decision log](../../06-decision-log.md). "Founder" marks a decision the founder made; "call" marks one made while writing this.*
+*Status: approved by the founder on 2027-01-01. Builds on [02 §7](../../02-experience-design.md), [03 §4](../../03-technical-design.md) and the [decision log](../../06-decision-log.md). "Founder" marks a decision the founder made; "call" marks one made while writing this.*
 
 ## Intent
 
