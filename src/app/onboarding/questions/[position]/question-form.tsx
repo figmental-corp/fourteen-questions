@@ -19,6 +19,7 @@ import {
   errorClass,
   failureMessage,
   inputClass,
+  mutedClass,
   NETWORK_MESSAGE,
   primaryButtonClass,
   secondaryButtonClass,
@@ -27,7 +28,6 @@ import { useDraft } from "../../_lib/use-draft";
 import { Guide } from "./guide";
 import { LibraryPicker } from "./library-picker";
 import { adviceToShow, type LibraryItem, QUESTION_FIELD_ID } from "./logic";
-import { mutedClass } from "./styles";
 
 const ADVICE_DELAY_MS = 600;
 

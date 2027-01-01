@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { secondaryButtonClass } from "../../_lib/messages";
+import { mutedClass, secondaryButtonClass } from "../../_lib/messages";
 import {
   CATEGORIES,
   DEPTHS,
@@ -9,7 +9,7 @@ import {
   isOwnWriting,
   type LibraryItem,
 } from "./logic";
-import { disclosureClass, mutedClass } from "./styles";
+import { disclosureClass } from "./styles";
 
 const PAGE_SIZE = 8;
 

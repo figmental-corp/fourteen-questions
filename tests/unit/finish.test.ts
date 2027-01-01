@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "../helpers/db";
+import { memoryPhotoStore } from "../helpers/photo-store";
 
 vi.mock("server-only", () => ({}));
 vi.mock("~/server/auth", () => ({ getViewer: vi.fn() }));
@@ -11,6 +12,7 @@ const { ensureProfile, saveBirthDate, saveZip } = await import(
 const { finishOnboarding } = await import(
   "~/server/services/finish-onboarding"
 );
+const { eraseAccount } = await import("~/server/services/account");
 const { saveQuestion } = await import("~/server/services/questions");
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -153,6 +155,48 @@ describe("finishOnboarding", () => {
     expect(clerk.hasVerifiedPhone).not.toHaveBeenCalled();
     expect((await profileOf(u.userId)).onboardedAt).toEqual(first);
     expect(await completedEvents(u.userId)).toHaveLength(1);
+  });
+
+  it("lets a double press succeed twice with one event", async () => {
+    const u = await newUser();
+    // Neither goes on until both have passed the first check.
+    const both = Promise.withResolvers<void>();
+    let waiting = 0;
+    const clerk = fakeClerk({
+      hasVerifiedPhone: async () => {
+        if (++waiting === 2) both.resolve();
+        await both.promise;
+        return true;
+      },
+    });
+    await Promise.all([
+      finishOnboarding(t.db, clerk, u),
+      finishOnboarding(t.db, clerk, u),
+    ]);
+    expect(clerk.markOnboarded).toHaveBeenCalledTimes(2);
+    expect((await profileOf(u.userId)).onboardedAt).toBeInstanceOf(Date);
+    expect(await completedEvents(u.userId)).toHaveLength(1);
+  });
+
+  it("refuses when the account is erased during the phone check", async () => {
+    const u = await newUser();
+    const clerk = fakeClerk({
+      hasVerifiedPhone: async () => {
+        await eraseAccount(t.db, u.clerkUserId, memoryPhotoStore());
+        return true;
+      },
+    });
+    await expect(finishOnboarding(t.db, clerk, u)).rejects.toMatchObject({
+      error: "forbidden",
+    });
+    expect(await profileOf(u.userId)).toMatchObject({
+      status: "deleted",
+      onboardedAt: null,
+      phoneVerifiedAt: null,
+      firstName: null,
+    });
+    expect(clerk.markOnboarded).not.toHaveBeenCalled();
+    expect(await completedEvents(u.userId)).toHaveLength(0);
   });
 
   it("reports unavailable when the phone check fails", async () => {

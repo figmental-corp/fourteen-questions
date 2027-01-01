@@ -1,85 +1,87 @@
 "use client";
 
-import { useRef, useState } from "react";
 import {
-  MAX_PHOTO_BYTES,
-  PHOTO_TOO_BIG_MESSAGE,
-  PHOTO_UNREADABLE_MESSAGE,
-} from "~/lib/photo";
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { submitPhoto } from "~/server/actions/onboarding";
-import { failureMessage, NETWORK_MESSAGE } from "../_lib/messages";
+import { createPhotoUploads, IDLE } from "./photo-uploads";
 import { shrinkPhoto } from "./shrink-photo";
 
-// Counts up for as long as this browser tab lives, so the address always
-// changes when the photo might have. It says nothing about the photo itself.
+const uploads = createPhotoUploads({
+  shrink: shrinkPhoto,
+  submit: submitPhoto,
+});
+
+// Counts up for as long as this browser tab lives, so each visit to the form
+// asks for the photo afresh. It says nothing about the photo itself.
 let lastVersion = 0;
 const nextVersion = () => ++lastVersion;
 
 /**
- * Saves a photo as soon as it is chosen, apart from the text fields. One at a
- * time: choices made during an upload are ignored, and the control says so.
+ * Saves a photo as soon as it is chosen, apart from the text fields. A form
+ * opened while an earlier upload is still running picks it up where it is.
  */
 export function usePhotoUpload({
+  userId,
   savedPhoto,
   onError,
   onStepMissing,
 }: {
+  userId: string;
   savedPhoto: boolean;
   onError: (message: string) => void;
   /** An earlier step is missing or the account closed. */
   onStepMissing: () => void;
 }) {
-  const [hasPhoto, setHasPhoto] = useState(savedPhoto);
-  const [version, setVersion] = useState(nextVersion);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [justSaved, setJustSaved] = useState(false);
-  const busy = useRef(false);
+  const subscribe = useCallback(
+    (onChange: () => void) => uploads.subscribe(userId, onChange),
+    [userId],
+  );
+  const { uploading, saved, file, outcome } = useSyncExternalStore(
+    subscribe,
+    () => uploads.get(userId),
+    () => IDLE,
+  );
+  const [version] = useState(nextVersion);
+  const fileUrl = useObjectUrl(file);
+  const hasPhoto = savedPhoto || saved;
 
-  async function upload(file: File) {
-    if (busy.current) return;
-    busy.current = true;
-    setUploading(true);
-    setJustSaved(false);
-    let previewUrl: string | null = null;
-    try {
-      const photo = await shrinkPhoto(file);
-      if (!photo) {
-        onError(PHOTO_UNREADABLE_MESSAGE);
-        return;
-      }
-      if (photo.size > MAX_PHOTO_BYTES) {
-        onError(PHOTO_TOO_BIG_MESSAGE);
-        return;
-      }
-      previewUrl = URL.createObjectURL(photo);
-      setPreview(previewUrl);
-      const result = await submitPhoto({ photo });
-      if (result.ok) {
-        setHasPhoto(true);
-        setVersion(nextVersion());
-        setJustSaved(true);
-      } else if (result.error === "conflict" || result.error === "forbidden") {
-        onStepMissing();
-      } else {
-        onError(failureMessage(result, "photo"));
-      }
-    } catch {
-      onError(NETWORK_MESSAGE);
-    } finally {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setPreview(null);
-      setUploading(false);
-      busy.current = false;
-    }
-  }
+  const report = useEffectEvent(() => {
+    if (outcome?.kind === "error") onError(outcome.message);
+    if (outcome?.kind === "step-missing") onStepMissing();
+  });
+  useEffect(() => {
+    if (outcome) report();
+  }, [outcome]);
 
+  const savedUrl = hasPhoto ? `/onboarding/photo?v=${version}` : null;
   return {
     hasPhoto,
     uploading,
-    justSaved,
-    /** The photo being sent, else the saved one, else null. */
-    src: preview ?? (hasPhoto ? `/onboarding/photo?v=${version}` : null),
-    upload,
+    justSaved: outcome?.kind === "saved",
+    /** The picture chosen here, else the saved one, else null. */
+    src: file ? fileUrl : savedUrl,
+    upload: (chosen: File) => uploads.choose(userId, chosen),
   };
+}
+
+/** An address for showing a file, given up when it changes or the form closes. */
+function useObjectUrl(file: File | null): string | null {
+  const [url, setUrl] = useState<string | null>(null);
+  // Before painting, so there is no blank frame between two pictures.
+  useLayoutEffect(() => {
+    if (!file) return;
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => {
+      URL.revokeObjectURL(next);
+      setUrl(null);
+    };
+  }, [file]);
+  return url;
 }

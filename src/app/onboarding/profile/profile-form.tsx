@@ -3,37 +3,31 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  type ComponentProps,
   useEffect,
   useEffectEvent,
   useRef,
   useState,
   useTransition,
 } from "react";
-import {
-  BIO_MAX,
-  cleanMultiline,
-  INTERESTS,
-  type Interest,
-} from "~/lib/profile";
+import { cleanMultiline, type Interest } from "~/lib/profile";
 import { submitProfile } from "~/server/actions/onboarding";
 import {
-  errorClass,
   failureMessage,
   inputClass,
+  mutedClass,
   NETWORK_MESSAGE,
   primaryButtonClass,
   secondaryButtonClass,
 } from "../_lib/messages";
 import { useDraft, useTypedBeforeHydration } from "../_lib/use-draft";
-import { mutedClass } from "../questions/[position]/styles";
+import { BioField } from "./bio-field";
+import { describe, type Errors, FieldError, Label } from "./field-parts";
+import { InterestsField } from "./interests-field";
 import {
-  bioLength,
   errorId,
   type Field,
   fieldId,
   firstProblem,
-  interestLabel,
   type Problems,
   profileProblems,
   serverProblems,
@@ -43,8 +37,6 @@ import { PhotoField } from "./photo-field";
 import { usePhotoUpload } from "./use-photo-upload";
 
 const SAVE_BUTTON_ID = "profile-save";
-const COUNTER_ID = "profile-bio-counter";
-const UNSAVED_ID = "profile-bio-unsaved";
 
 export type SavedProfile = {
   firstName: string;
@@ -52,13 +44,6 @@ export type SavedProfile = {
   bio: string;
   pronouns: string;
   interests: Interest[];
-};
-
-type Errors = {
-  problems: Problems;
-  /** The only one announced. The rest are read out on reaching their field. */
-  announced: Field | "form" | null;
-  attempt: number;
 };
 
 export function ProfileForm({
@@ -110,14 +95,12 @@ export function ProfileForm({
   const leaving = useRef(false);
 
   const photo = usePhotoUpload({
+    userId,
     savedPhoto,
     // No focus change: the person may be typing in another field by now.
     onError: (message) => addProblem("photo", message),
     onStepMissing: () => goTo("/onboarding"),
   });
-
-  const length = bioLength(bio.draft.text);
-  const tooLong = length > BIO_MAX;
 
   useEffect(() => {
     const leave = () => {
@@ -208,24 +191,19 @@ export function ProfileForm({
     setSaving(false);
   }
 
-  /** What every text field shares. */
-  const fieldProps = (name: Field, describedBy?: string) => ({
+  /** What the one-line text fields share. */
+  const fieldProps = (name: Field) => ({
     id: fieldId(name),
     readOnly: pending,
     "aria-invalid": errors.problems[name] ? true : undefined,
-    "aria-describedby": describe(
-      errors.problems[name] && errorId(name),
-      describedBy,
-    ),
+    "aria-describedby": describe(errors.problems[name] && errorId(name)),
   });
   const typing =
     (name: Field, set: (value: string) => void) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    (e: React.ChangeEvent<HTMLInputElement>) => {
       set(e.target.value);
       clearProblem(name);
     };
-
-  const bioClass = `${inputClass} col-start-1 row-start-1 min-h-28 max-h-[60vh] py-3 leading-relaxed`;
 
   return (
     <form method="post" onSubmit={save} noValidate className="mt-8">
@@ -281,96 +259,23 @@ export function ProfileForm({
           }}
         />
 
-        <div>
-          <Label field="bio" optional>
-            Bio
-          </Label>
-          {/* The hidden copy sets the height, so the box grows with its text. */}
-          <div className="mt-1 grid">
-            <div
-              aria-hidden="true"
-              className={`${bioClass} invisible overflow-hidden whitespace-pre-wrap wrap-anywhere`}
-            >
-              {`${bio.draft.text} `}
-            </div>
-            <textarea
-              {...fieldProps("bio", COUNTER_ID)}
-              ref={bioRef}
-              autoComplete="off"
-              value={bio.draft.text}
-              onChange={typing("bio", (text) =>
-                bio.update({ text, libraryId: null }),
-              )}
-              className={`${bioClass} resize-none wrap-anywhere`}
-            />
-          </div>
-          <p
-            id={COUNTER_ID}
-            className={`mt-1 text-right tabular-nums ${tooLong ? `font-medium ${errorClass}` : `text-sm ${mutedClass}`}`}
-          >
-            <span aria-hidden="true">
-              {length}/{BIO_MAX}
-            </span>
-            <span className="sr-only">
-              {length} of {BIO_MAX} characters
-            </span>
-          </p>
-          <div className="flex flex-wrap items-center gap-x-3 text-sm">
-            {/* Always present, so screen readers notice when the note appears. */}
-            <p id={UNSAVED_ID} aria-live="polite" className={mutedClass}>
-              {bio.unsavedRestored &&
-                "You have unsaved changes on this device."}
-            </p>
-            {bio.unsavedRestored && (
-              <button
-                type="button"
-                disabled={pending}
-                aria-describedby={UNSAVED_ID}
-                className="min-h-11 min-w-11 cursor-pointer font-medium underline underline-offset-4 disabled:opacity-50"
-                onClick={() => {
-                  bio.restoreSaved();
-                  clearProblem("bio");
-                  // The button is about to disappear, so focus needs a place to go.
-                  bioRef.current?.focus();
-                }}
-              >
-                Use saved
-              </button>
-            )}
-          </div>
-          <FieldError field="bio" errors={errors} />
-        </div>
+        <BioField
+          bio={bio}
+          fieldRef={bioRef}
+          errors={errors}
+          pending={pending}
+          onEdit={() => clearProblem("bio")}
+        />
 
-        <fieldset
-          className="min-w-0"
-          aria-describedby={describe(
-            errors.problems.interests && errorId("interests"),
-          )}
-        >
-          <legend className="text-sm font-medium">
-            Interests <Optional />
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {INTERESTS.map((interest, index) => (
-              <button
-                key={interest}
-                // The first one takes focus if there is an error here.
-                id={index === 0 ? fieldId("interests") : undefined}
-                type="button"
-                disabled={pending || !ready}
-                aria-pressed={interests.includes(interest)}
-                className="min-h-11 cursor-pointer rounded-full border border-black/20 px-4 text-sm aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background dark:border-white/20"
-                onClick={() => {
-                  setInterests((picked) => toggleInterest(picked, interest));
-                  clearProblem("interests");
-                }}
-              >
-                {interestLabel(interest)}
-              </button>
-            ))}
-          </div>
-          <FieldError field="interests" errors={errors} />
-        </fieldset>
+        <InterestsField
+          picked={interests}
+          errors={errors}
+          disabled={pending || !ready}
+          onToggle={(interest) => {
+            setInterests((picked) => toggleInterest(picked, interest));
+            clearProblem("interests");
+          }}
+        />
 
         <div>
           <Label field="pronouns" optional>
@@ -428,51 +333,4 @@ function useTextField(id: string, saved: string) {
   });
   useEffect(() => restore(), []);
   return [value, setValue] as const;
-}
-
-function describe(...ids: (string | undefined)[]): string | undefined {
-  return ids.filter(Boolean).join(" ") || undefined;
-}
-
-function Optional() {
-  return <span className={`font-normal ${mutedClass}`}>(optional)</span>;
-}
-
-function Label({
-  field,
-  optional = false,
-  children,
-}: {
-  field: Field;
-  optional?: boolean;
-  children: ComponentProps<"label">["children"];
-}) {
-  return (
-    <label htmlFor={fieldId(field)} className="block text-sm font-medium">
-      {children} {optional && <Optional />}
-    </label>
-  );
-}
-
-function FieldError({
-  field,
-  errors,
-}: {
-  field: Field | "form";
-  errors: Errors;
-}) {
-  const message = errors.problems[field];
-  if (!message) return null;
-  const announced = errors.announced === field;
-  return (
-    <p
-      // A new key each time, so pressing Save again repeats the announcement.
-      key={announced ? errors.attempt : "quiet"}
-      id={errorId(field)}
-      role={announced ? "alert" : undefined}
-      className={`mt-2 ${errorClass}`}
-    >
-      {message}
-    </p>
-  );
 }

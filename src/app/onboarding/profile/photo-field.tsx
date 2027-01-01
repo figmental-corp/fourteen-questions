@@ -1,8 +1,7 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
-import { secondaryButtonClass } from "../_lib/messages";
-import { mutedClass } from "../questions/[position]/styles";
+import { mutedClass, secondaryButtonClass } from "../_lib/messages";
 import { errorId, fieldId } from "./logic";
 
 /** Choose, see and replace the photo. The saving itself is in usePhotoUpload. */
@@ -79,7 +78,7 @@ export function PhotoField({
           <label
             id="profile-photo-button"
             htmlFor={fieldId("photo")}
-            className={`${secondaryButtonClass} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 ${inert ? "opacity-50" : "cursor-pointer"}`}
+            className={`${secondaryButtonClass} peer-focus:outline-2 peer-focus:outline-offset-2 ${inert ? "opacity-50" : "cursor-pointer"}`}
           >
             {hasPhoto ? "Replace photo" : "Choose a photo"}
           </label>

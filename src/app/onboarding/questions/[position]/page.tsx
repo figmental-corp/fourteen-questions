@@ -7,6 +7,7 @@ import {
   libraryQuestions,
 } from "~/server/services/questions";
 import { requireStep } from "../../_lib/guard";
+import { mutedClass } from "../../_lib/messages";
 import {
   backPath,
   mixCategories,
@@ -16,7 +17,6 @@ import {
   usedLibraryIds,
 } from "./logic";
 import { QuestionForm } from "./question-form";
-import { mutedClass } from "./styles";
 
 type Props = PageProps<"/onboarding/questions/[position]">;
 

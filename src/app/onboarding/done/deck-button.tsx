@@ -3,18 +3,9 @@
 import { getToken } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { PHONE_NOT_VERIFIED_MESSAGE } from "~/lib/onboarding";
 import { completeOnboarding } from "~/server/actions/onboarding";
-import {
-  errorClass,
-  failureMessage,
-  NETWORK_MESSAGE,
-  primaryButtonClass,
-} from "../_lib/messages";
-import { tokenSaysOnboarded } from "./token";
-
-const NOT_READY_MESSAGE =
-  "You're all set up, but we couldn't open your deck yet. Please try again.";
+import { errorClass, primaryButtonClass } from "../_lib/messages";
+import { finishAndRefresh } from "./finish";
 
 /**
  * Finishes onboarding, then opens the deck. Runs only when pressed, never by
@@ -41,49 +32,21 @@ export function DeckButton() {
     return () => window.removeEventListener("pageshow", enable);
   }, []);
 
-  function fail(message: string) {
-    setError({ message });
-    setPending(false);
-  }
-
   async function openDeck() {
     setPending(true);
     setError(null);
-    try {
-      // On a second try the session may have caught up by itself. From then on
-      // src/proxy.ts sends every /onboarding request, including the action
-      // below, to /deck, so the action must be skipped.
-      if (!tokenSaysOnboarded(await getToken())) {
-        const result = await completeOnboarding({});
-        if (!result.ok) {
-          const stepMissing =
-            result.error === "forbidden" ||
-            (result.error === "conflict" &&
-              result.message !== PHONE_NOT_VERIFIED_MESSAGE);
-          if (stepMissing) {
-            // Let the server pick the page.
-            router.push("/onboarding");
-            setPending(false);
-          } else {
-            fail(failureMessage(result, "form"));
-          }
-          return;
-        }
-        // The proxy reads metadata.onboarded from the session token, and the
-        // one we hold was made before it was set. skipCache makes Clerk issue a
-        // new one. Chosen over session.touch() and reload() because it returns
-        // that token, so we can check it before leaving the page.
-        if (!tokenSaysOnboarded(await getToken({ skipCache: true }))) {
-          fail(NOT_READY_MESSAGE);
-          return;
-        }
-      }
+    const next = await finishAndRefresh({ getToken, completeOnboarding });
+    if ("error" in next) {
+      setError({ message: next.error });
+    } else if (next.goTo === "/deck") {
       // A full page load, so nothing from before the new token is reused.
       // The button stays disabled until the page goes away.
-      window.location.assign("/deck");
-    } catch {
-      fail(NETWORK_MESSAGE);
+      window.location.assign(next.goTo);
+      return;
+    } else {
+      router.push(next.goTo);
     }
+    setPending(false);
   }
 
   return (
