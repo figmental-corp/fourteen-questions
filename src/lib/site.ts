@@ -1,2 +1,2 @@
-// TODO: the founder must supply a real support address before this branch merges.
-export const SUPPORT_EMAIL = "support@example.com";
+/** Where people can write to us. Mail to it is forwarded to the founder. */
+export const SUPPORT_EMAIL = "fourteenquestions@figmentalcorp.com";
