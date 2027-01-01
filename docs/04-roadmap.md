@@ -19,7 +19,7 @@ Each phase ends at a **gate**. Don't move past a gate on optimism.
 
 | # | Task | Status |
 |---|---|---|
-| 0.1 | **Revoke the MongoDB Atlas `localdev` credential and delete the cluster** (leaked in git history) | ☐ |
+| 0.1 | **Revoke the MongoDB Atlas `localdev` credential and delete the cluster** (leaked in git history) | ✅ 2026-12-31 |
 | 0.2 | **Take down or protect the old Vercel deployment** (2024 build with critical CVEs) | ☐ |
 | 0.3 | Check the Neon project left from Vercel Postgres; delete it or reuse it | ☐ |
 | 0.4 | Move the Vercel project off Node 20 | ☐ |
