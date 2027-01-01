@@ -1,0 +1,51 @@
+# 06 · Decision Log
+
+Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or **Superseded**. New entries go at the bottom; never delete an entry.
+
+| ID | Decision | Status | Date | Source |
+|---|---|---|---|---|
+| D-01 | The service is free to users. Revenue comes from recommending first-meetup venues, with coupons and paid partner placement | **Accepted** | 2026-12-10 | Q1 |
+| D-02 | Platonic is the main use case and penpal is available at launch. Romance is an option after the beta, behind a flag | **Accepted** | 2026-12-10 | Q2 |
+| D-03 | Rewrite on a fresh scaffold in the same repo; keep a `legacy-2024` branch; port selected UX | Proposed | 2026-12-09 | research/01 §7 |
+| D-04 | Auth: **Clerk** | **Accepted** | 2026-12-11 | Q15 |
+| D-05 | Launch in the founder's own metro area | **Accepted** | 2026-12-10 | Q4 |
+| D-06 | Next.js 16 App Router + Server Actions + typed service layer; no tRPC | Proposed | 2026-12-09 | research/04 §5.2 |
+| D-07 | Neon Postgres (Vercel Marketplace) + current Drizzle | Proposed | 2026-12-09 | research/01 §1 |
+| D-08 | Background jobs: a Vercel Schedules sweeper (nudges, retention) + Vercel Queues (notifications, moderation) | Proposed (revised) | 2026-12-11 | Q12 |
+| D-09 | Quests alternate questions; each question opens a free-form ion thread; the UI nudges toward unanswered questions | **Accepted** | 2026-12-11 | Q7, Q8 |
+| D-10 | 5 open quests max; the intro question leaves decks when the author is full | **Accepted** | 2026-12-11 | Q12b |
+| D-11 | No deadlines or auto-close; nudges plus a one-tap "End kindly" | **Accepted** (supersedes the 72h turn-deadline proposal) | 2026-12-11 | Q12 |
+| D-12 | Overlap-only reveal; connection choices are private and never sent to analytics | Proposed | 2026-12-09 | research/04 §1.8 |
+| D-13 | Verification: phone only at launch; revisit before romance or if abuse appears | **Accepted** | 2026-12-11 | Q16 |
+| D-14 | Pre-delivery moderation (L1 deterministic + L2 LLM via AI Gateway); no Perspective API | Proposed | 2026-12-09 | research/03 §4.6 |
+| D-15 | US only, 18+ | **Accepted** | 2026-12-11 | Q3, Q18 |
+| D-16 | No fake or seeded activity, ever | Proposed | 2026-12-09 | research/03 |
+| D-17 | Safety is never a paid feature; users never pay for slots, peeks or deck priority | Proposed | 2026-12-09 | — |
+| D-18 | A concierge pilot (about 40 people) runs before the cohort beta | Proposed | 2026-12-09 | research/02 §6.3 |
+| D-19 | North Star = first meetups per completed quest, plus users who return to start a new quest | Proposed (revised) | 2026-12-11 | Q1, Q2 |
+| D-20 | `domain_events` in Postgres is the analytics source of truth; PostHog mirror with private props stripped | Proposed | 2026-12-09 | research/04 §7 |
+| D-21 | All 7 questions are written at onboarding (library allowed). The set is locked per quest when it starts; edits apply only to future quests | **Accepted** | 2026-12-11 | Q9 |
+| D-22 | The March 2026 product-team plan was deleted; `docs/` is the source of truth | **Accepted, done** | 2026-12-11 | Q22 |
+| D-23 | 7 + 7 is strictly fixed; drop-off is handled by UX and pacing only | **Accepted** | 2026-12-11 | Q6 |
+| D-24 | Discovery requires a mutual radius: each user is within the other's zip-code radius | **Accepted** | 2026-12-10 | Q3 |
+| D-25 | Reveal requires first name, age, town/city and photo; bio and other fields are optional | **Accepted** | 2026-12-11 | Q10 |
+| D-26 | No overlap means a kind close; the transcript is readable for 30 days | **Accepted** | 2026-12-11 | Q11 |
+| D-27 | Disconnect, block or report removes the quest for both users; the server keeps a sealed safety copy for 90 days | **Accepted** | 2026-12-11 | Q14 |
+| D-28 | No lock-in: after a match, hand off contact info and a meetup suggestion; no in-app chat after the reveal | **Accepted** | 2026-12-10 | Q2 |
+| D-29 | Venue suggestions are a mix of nearby spots and partners, with partners labeled. Once partners exist, favor them when interests and location match | **Accepted** | 2026-12-11 | Q19 |
+| D-30 | Keep quest/ion naming in code and UI | **Accepted** | 2026-12-11 | Q21 |
+| D-31 | Polarization is measured, not designed for | **Accepted** | 2026-12-11 | Q17 |
+
+---
+
+## Template
+
+```
+### D-XX · <title>
+- Status: Proposed | Accepted | Superseded by D-YY
+- Date:
+- Context: what forced the decision
+- Decision:
+- Consequences: what gets easier / harder
+- Alternatives considered:
+```
