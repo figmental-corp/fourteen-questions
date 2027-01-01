@@ -34,7 +34,7 @@ export function useDraft({
   clean,
 }: {
   userId: string;
-  slot: number | "bio";
+  slot: number | string;
   saved: Draft;
   fieldId: string;
   fieldRef: RefObject<HTMLTextAreaElement | null>;

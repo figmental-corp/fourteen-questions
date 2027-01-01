@@ -9,7 +9,7 @@ import { ensureProfile } from "~/server/services/onboarding";
 /**
  * Clerk → app user sync. Idempotent: Clerk (Svix) retries deliveries.
  * - user.created: create the profile row, then stamp our internal userId into Clerk publicMetadata.
- * - user.deleted: mark deleted, clear private details and delete the photo. If the photo can't be deleted this fails, so Clerk retries. Open quests are ended by the account-deletion job (M2.7).
+ * - user.deleted: mark deleted, clear private details, end their quests and delete the photo. If the photo can't be deleted this fails, so Clerk retries.
  */
 export async function POST(req: NextRequest) {
   let evt: Awaited<ReturnType<typeof verifyWebhook>>;

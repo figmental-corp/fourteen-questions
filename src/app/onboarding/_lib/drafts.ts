@@ -14,8 +14,8 @@ const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const userPrefix = (userId: string) => `${KEY_PREFIX}${userId}:`;
 
-/** For a question's position, or the bio. Includes the person, so two people sharing a phone never see each other's. */
-export function draftKey(userId: string, slot: number | "bio"): string {
+/** For a question's position, the bio, a deck card or a quest's answer. Includes the person, so two people sharing a phone never see each other's. */
+export function draftKey(userId: string, slot: number | string): string {
   return `${userPrefix(userId)}${slot}`;
 }
 

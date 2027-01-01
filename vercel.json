@@ -3,13 +3,28 @@
   "buildCommand": "npm run build && npm run db:migrate:deploy",
   "functions": {
     "src/app/api/jobs/photo-cleanup/route.ts": {
-      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "src/app/api/jobs/quest-purge/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "schedules": {
     "photo-cleanup": {
       "schedule": "0 9 * * *",
       "function": "api/jobs/photo-cleanup"
+    },
+    "quest-purge": {
+      "schedule": "30 9 * * *",
+      "function": "api/jobs/quest-purge"
     }
   }
 }
