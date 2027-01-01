@@ -52,7 +52,7 @@ Upgrading the 2024 code in place would mean two Next majors, two Clerk majors, a
 | Analytics | `domain_events` (truth) + PostHog mirror (private props stripped) | |
 | Errors | Sentry + `@vercel/otel` | |
 | UI | Tailwind 4 + shadcn/ui (re-added on demand) + Motion | |
-| Images | **Vercel Blob (private)** for reveal photos, signed URLs | Served only to matched connections |
+| Images | **Vercel Blob (private)** for reveal photos, sent through a route that checks the viewer | Served only to matched connections |
 | Tests | Vitest + Playwright | |
 | Lint | Biome, or ESLint flat config | `next lint` was removed |
 
@@ -274,7 +274,7 @@ When the second choice is sealed, run in one transaction:
 
 The choices themselves never leave this function.
 
-The reveal profile and photo are served through signed Blob URLs, and only to an active connection.
+The reveal profile is shown only to an active connection. The photo is sent through a route that checks the viewer, never by a Blob URL.
 
 ### 5.6 Venue suggestions (D-29)
 

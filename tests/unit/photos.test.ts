@@ -37,7 +37,7 @@ const { submitPhoto } = await import("~/server/actions/onboarding");
 const { GET } = await import("~/app/onboarding/photo/route");
 const { eraseAccount } = await import("~/server/services/account");
 const { ensureProfile } = await import("~/server/services/onboarding");
-const { profiles } = await import("~/server/db/schema");
+const { profiles, zcta } = await import("~/server/db/schema");
 
 const UNREADABLE = {
   error: "invalid_input",
@@ -51,6 +51,7 @@ const UNAVAILABLE = {
 let t: Awaited<ReturnType<typeof createTestDb>>;
 beforeAll(async () => {
   t = await createTestDb();
+  await t.db.insert(zcta).values({ zip: "11216", lat: 40.67, lng: -73.95 });
 });
 afterAll(() => t.close());
 
@@ -69,9 +70,14 @@ const canvas = (width: number, height: number) =>
 const smallJpeg = () => canvas(40, 30).jpeg().toBuffer();
 
 let n = 0;
+/** Someone past the age and location steps. */
 async function person() {
   const clerkUserId = `clerk_photo_${++n}`;
   const { userId } = await ensureProfile(t.db, clerkUserId);
+  await t.db
+    .update(profiles)
+    .set({ birthDate: "1990-05-05", zip: "11216" })
+    .where(eq(profiles.userId, userId));
   return { clerkUserId, userId };
 }
 async function profileOf(userId: string) {
@@ -284,6 +290,29 @@ describe("savePhoto refuses what isn't a photo", () => {
     ).rejects.toMatchObject(UNREADABLE);
     expect(store.files.size).toBe(0);
     expect(await keyOf(userId)).toBeNull();
+    // An ordinary bad file isn't worth a log line.
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it.each(["png", "avif"] as const)("a cut-off %s", async (format) => {
+    const whole = await canvas(800, 800).toFormat(format).toBuffer();
+    await expect(
+      preparePhoto(whole.subarray(0, whole.length - 60)),
+    ).rejects.toMatchObject(UNREADABLE);
+    expect(logged).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a timeout", new Error("timeout: 42% complete"), "Error"],
+    ["a broken install", new TypeError("secret detail"), "TypeError"],
+  ])("but logs the class of %s", async (_name, error, className) => {
+    const input = await smallJpeg();
+    const decode = vi
+      .spyOn(sharp.prototype, "toBuffer")
+      .mockRejectedValueOnce(error);
+    await expect(preparePhoto(input)).rejects.toMatchObject(UNREADABLE);
+    decode.mockRestore();
+    expect(logged.mock.calls).toEqual([[`Photo decode failed (${className})`]]);
   });
 });
 
@@ -340,9 +369,11 @@ describe("savePhoto", () => {
     const store = memoryPhotoStore();
     await savePhoto(t.db, store, userId, await smallJpeg());
     const first = await keyOf(userId);
-    const broken = {
-      transaction: () => Promise.reject(new Error("database is down")),
-    } as unknown as Db;
+    const broken = Object.create(t.db, {
+      transaction: {
+        value: () => Promise.reject(new Error("database is down")),
+      },
+    }) as Db;
     await expect(
       savePhoto(broken, store, userId, await smallJpeg()),
     ).rejects.toThrow("database is down");
@@ -350,21 +381,47 @@ describe("savePhoto", () => {
     expect(await keyOf(userId)).toBe(first);
   });
 
-  it.each([
-    "suspended",
-    "ineligible",
-    "deleted",
-  ] as const)("deletes the new file and keeps the old one when the account is %s", async (status) => {
+  const blocked = [
+    ["suspended", { status: "suspended" }],
+    ["ineligible", { status: "ineligible" }],
+    ["deleted", { status: "deleted" }],
+    ["without a confirmed age", { birthDate: null }],
+    ["without a zip", { zip: null }],
+  ] as const;
+
+  it.each(
+    blocked,
+  )("uploads nothing for an account that is %s", async (_name, change) => {
+    const { userId } = await person();
+    await t.db.update(profiles).set(change).where(eq(profiles.userId, userId));
+    const store = memoryPhotoStore();
+    const put = vi.spyOn(store, "put");
+    await expect(
+      savePhoto(t.db, store, userId, await smallJpeg()),
+    ).rejects.toMatchObject({ error: "conflict" });
+    expect(put).not.toHaveBeenCalled();
+    expect(await keyOf(userId)).toBeNull();
+  });
+
+  it.each(
+    blocked,
+  )("keeps only the old file when the account becomes %s during the upload", async (_name, change) => {
     const { userId } = await person();
     const store = memoryPhotoStore();
     await savePhoto(t.db, store, userId, await smallJpeg());
     const first = await keyOf(userId);
-    await t.db
-      .update(profiles)
-      .set({ status })
-      .where(eq(profiles.userId, userId));
+    const changedMidway = {
+      ...store,
+      put: async (key: string, jpeg: Buffer) => {
+        await store.put(key, jpeg);
+        await t.db
+          .update(profiles)
+          .set(change)
+          .where(eq(profiles.userId, userId));
+      },
+    };
     await expect(
-      savePhoto(t.db, store, userId, await smallJpeg()),
+      savePhoto(t.db, changedMidway, userId, await smallJpeg()),
     ).rejects.toMatchObject({ error: "conflict" });
     expect([...store.files.keys()]).toEqual([first]);
     expect(await keyOf(userId)).toBe(first);
@@ -434,15 +491,41 @@ describe("photoStore", () => {
   });
 
   it("reads privately, with null for a missing file", async () => {
-    const stream = new Blob(["x"]).stream();
-    blob.get.mockResolvedValueOnce({ statusCode: 200, stream });
-    expect(await photoStore().get(key)).toBe(stream);
+    blob.get.mockResolvedValueOnce({
+      statusCode: 200,
+      stream: new Blob(["x"]).stream(),
+    });
+    expect(await new Response(await photoStore().get(key)).text()).toBe("x");
+    // Uncached, so a deleted photo can't be served from the CDN.
     expect(blob.get).toHaveBeenCalledWith(
       key,
-      expect.objectContaining({ access: "private" }),
+      expect.objectContaining({ access: "private", useCache: false }),
     );
     blob.get.mockResolvedValueOnce(null);
     expect(await photoStore().get(key)).toBeNull();
+  });
+
+  it("has the whole file before returning, so a slow viewer isn't cut off", async () => {
+    let source: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        source = controller;
+        controller.enqueue(Buffer.from("half "));
+      },
+    });
+    blob.get.mockResolvedValueOnce({ statusCode: 200, stream });
+    let returned = false;
+    const getting = photoStore()
+      .get(key)
+      .then((file) => {
+        returned = true;
+        return file;
+      });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(returned).toBe(false);
+    source?.enqueue(Buffer.from("done"));
+    source?.close();
+    expect(await new Response(await getting).text()).toBe("half done");
   });
 
   it("treats deleting a missing file as done, but not other failures", async () => {
@@ -471,6 +554,20 @@ describe("submitPhoto", () => {
     const key = await keyOf(userId);
     expect(key).toMatch(/^photos\/[0-9a-f-]{36}\.jpg$/);
     expect(blob.put.mock.calls[0]?.[0]).toBe(key);
+  });
+
+  it("refuses someone who hasn't confirmed their age", async () => {
+    const userId = await signIn();
+    await t.db
+      .update(profiles)
+      .set({ birthDate: null })
+      .where(eq(profiles.userId, userId));
+    const photo = new File([new Uint8Array(await smallJpeg())], "a.jpg");
+    expect(await submitPhoto({ photo })).toMatchObject({
+      ok: false,
+      error: "conflict",
+    });
+    expect(blob.put).not.toHaveBeenCalled();
   });
 
   it.each([

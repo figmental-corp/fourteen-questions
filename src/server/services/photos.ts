@@ -1,10 +1,11 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import sharp from "sharp";
 import { ActionFailure } from "~/server/actions/action";
 import type { Db } from "~/server/db";
 import { profiles } from "~/server/db/schema";
+import { errorName } from "~/server/error-name";
 import type { PhotoStore } from "~/server/photo-store";
 
 export const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
@@ -20,6 +21,14 @@ const unreadable = () =>
     "invalid_input",
     "We couldn't read that photo. Try a JPEG, PNG or WebP.",
   );
+
+/**
+ * How sharp describes a file it can't read: its own checks ("Input buffer has
+ * corrupt header", "Input image exceeds pixel limit") or a decoder's complaint.
+ * sharp has no error codes. A timeout or broken install matches none of these.
+ */
+const BAD_FILE =
+  /^(Input (buffer|image) |(VipsJpeg|vipspng|webp|heif|source):)/;
 
 /**
  * Re-encode an upload as an upright sRGB JPEG. sharp writes no metadata unless
@@ -50,10 +59,23 @@ export async function preparePhoto(input: Uint8Array): Promise<Buffer> {
       .jpeg({ quality: 82 })
       .timeout({ seconds: DECODE_SECONDS })
       .toBuffer();
-  } catch {
+  } catch (e) {
+    const expected =
+      e instanceof ActionFailure ||
+      (e instanceof Error && BAD_FILE.test(e.message));
+    if (!expected) console.error(`Photo decode failed (${errorName(e)})`);
     throw unreadable();
   }
 }
+
+/** Only an active account past the age and location steps may have a photo. */
+const mayHavePhoto = (userId: string) =>
+  and(
+    eq(profiles.userId, userId),
+    eq(profiles.status, "active"),
+    isNotNull(profiles.birthDate),
+    isNotNull(profiles.zip),
+  );
 
 /**
  * Save or replace someone's photo. The file is uploaded first, so a profile
@@ -66,6 +88,13 @@ export async function savePhoto(
   userId: string,
   input: Uint8Array,
 ): Promise<void> {
+  // Checked again in swapKey, since the account can change during the upload.
+  const [allowed] = await db
+    .select({ userId: profiles.userId })
+    .from(profiles)
+    .where(mayHavePhoto(userId));
+  if (!allowed) throw new ActionFailure("conflict");
+
   const jpeg = await preparePhoto(input);
   const key = `photos/${randomUUID()}.jpg`;
 
@@ -92,7 +121,7 @@ export async function savePhoto(
 }
 
 /**
- * Point an active profile at the new file and return the old key. The row is
+ * Point the profile at the new file and return the old key. The row is
  * locked, so with two uploads at once the second sees and removes the first's file.
  */
 async function swapKey(
@@ -101,22 +130,25 @@ async function swapKey(
   key: string,
 ): Promise<string | null> {
   return db.transaction(async (tx) => {
-    const isActive = and(
-      eq(profiles.userId, userId),
-      eq(profiles.status, "active"),
-    );
     const [before] = await tx
       .select({ key: profiles.photoBlobKey })
       .from(profiles)
-      .where(isActive)
+      .where(mayHavePhoto(userId))
       .for("update");
     if (!before) throw new ActionFailure("conflict");
-    await tx.update(profiles).set({ photoBlobKey: key }).where(isActive);
+    await tx
+      .update(profiles)
+      .set({ photoBlobKey: key })
+      .where(mayHavePhoto(userId));
     return before.key;
   });
 }
 
-/** Delete a file nothing points at. A failure must not change the outcome for the person. */
+/**
+ * Delete a file nothing points at. A failure must not change the outcome for
+ * the person, and isn't retried here: a daily sweep (M2.7) will delete files
+ * no profile points at.
+ */
 async function discard(store: PhotoStore, key: string): Promise<void> {
   try {
     await store.delete(key);
@@ -127,6 +159,5 @@ async function discard(store: PhotoStore, key: string): Promise<void> {
 
 /** Only the error's class: storage messages can contain the key or a URL. */
 function logStorageFailure(operation: "upload" | "delete", e: unknown) {
-  const name = e instanceof Error ? e.constructor.name : typeof e;
-  console.error(`Photo ${operation} failed (${name})`);
+  console.error(`Photo ${operation} failed (${errorName(e)})`);
 }

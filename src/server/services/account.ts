@@ -9,6 +9,7 @@ import {
   questQuestionSets,
   viewerMarks,
 } from "~/server/db/schema";
+import { errorName } from "~/server/error-name";
 import type { PhotoStore } from "~/server/photo-store";
 
 /**
@@ -103,7 +104,6 @@ async function erasePhoto(
       .where(and(eq(profiles.userId, userId), eq(profiles.photoBlobKey, key)));
   } catch (e) {
     // Storage and query errors can contain the key, so keep only the class name.
-    const name = e instanceof Error ? e.constructor.name : typeof e;
-    throw new Error(`Could not finish deleting the photo (${name})`);
+    throw new Error(`Could not finish deleting the photo (${errorName(e)})`);
   }
 }

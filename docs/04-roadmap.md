@@ -120,6 +120,7 @@ Vertical slices, each deployable to a preview.
 
 - Resend email, web push and the PWA manifest. Quiet hours.
 - BotID and rate rules. CSP and headers.
+- Photo clean-up: a daily sweep deletes photo files no profile points at.
 - ToS, privacy policy and guidelines (including venue-partner disclosure). US-only.
 - NCMEC registration and SOP, the TAKE IT DOWN channel, export and delete.
 - **Exit:** the safety checklist ([00 §4](00-viability-assessment.md)) is fully green.

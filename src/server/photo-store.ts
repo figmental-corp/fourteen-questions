@@ -28,8 +28,16 @@ export function photoStore(): PhotoStore {
       });
     },
     async get(key) {
-      const found = await get(key, { access: "private", abortSignal: limit() });
-      return found?.stream ?? null;
+      const found = await get(key, {
+        access: "private",
+        // A deleted photo must not be served from the CDN's copy.
+        useCache: false,
+        abortSignal: limit(),
+      });
+      if (!found?.stream) return null;
+      // Read it all now (it's a small JPEG): the time limit also covers the
+      // body, and would otherwise cut off someone on a slow connection.
+      return (await new Response(found.stream).blob()).stream();
     },
     async delete(key) {
       try {
