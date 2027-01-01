@@ -48,6 +48,7 @@ export function QuestionForm({
   usedIds,
   backHref,
   nextHref,
+  saveLabel = "Save & next",
 }: {
   userId: string;
   position: number;
@@ -57,6 +58,7 @@ export function QuestionForm({
   usedIds: string[];
   backHref: string;
   nextHref: string;
+  saveLabel?: string;
 }) {
   const router = useRouter();
   const counterId = useId();
@@ -304,7 +306,7 @@ export function QuestionForm({
           className={primaryButtonClass}
           disabled={pending || !ready}
         >
-          {saving ? "Saving…" : "Save & next"}
+          {saving ? "Saving…" : saveLabel}
         </button>
       </div>
     </form>
