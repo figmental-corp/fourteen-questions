@@ -154,8 +154,8 @@ async function swapKey(
 
 /**
  * Delete a file nothing points at. A failure must not change the outcome for
- * the person, and isn't retried here: a daily sweep (M2.7) will delete files
- * no profile points at.
+ * the person, and isn't retried here: the daily clean-up (photo-cleanup.ts)
+ * deletes files no profile points at.
  */
 async function discard(store: PhotoStore, key: string): Promise<void> {
   try {

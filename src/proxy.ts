@@ -18,6 +18,8 @@ const isPublicRoute = createRouteMatcher([
   "/privacy",
   "/terms",
   "/api/webhooks(.*)",
+  // Private functions run by Vercel's scheduler, which has no session.
+  "/api/jobs(.*)",
 ]);
 const isOnboardingRoute = createRouteMatcher(["/onboarding(.*)"]);
 
