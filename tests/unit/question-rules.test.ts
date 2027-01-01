@@ -500,3 +500,13 @@ describe("speed on hostile input", () => {
     expect(performance.now() - start).toBeLessThan(500);
   });
 });
+
+describe("specific questions that filter for shared interests", () => {
+  it.each([
+    "What was your favorite D&D campaign?",
+    "What was your favorite D&D campaign, and who did you play?",
+  ])("accepts %s with no advice", (text) => {
+    expect(blockReason(text)).toBeNull();
+    expect(adviceFor(text)).toBeNull();
+  });
+});

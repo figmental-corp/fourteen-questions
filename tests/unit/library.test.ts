@@ -15,6 +15,7 @@ const CATEGORIES = [
   "imagination",
   "memory",
   "playful",
+  "shared",
   "values",
 ];
 
