@@ -130,9 +130,13 @@ describe("saveBirthDate", () => {
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const p = await profileOf(v.userId);
-    expect(p.status === "ineligible" ? p.birthDate : "x").not.toBe(
-      "1990-05-05",
-    );
+    if (results[0]?.status === "fulfilled") {
+      expect(p.status).toBe("ineligible");
+      expect(p.birthDate).toBeNull();
+    } else {
+      expect(p.status).toBe("active");
+      expect(p.birthDate).toBe("1990-05-05");
+    }
   });
 
   it("rejects impossible dates without storing anything", async () => {

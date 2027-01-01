@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { getViewer, type Viewer } from "~/server/auth";
 
@@ -71,7 +72,32 @@ export function action<S extends z.ZodType, T>(
     } catch (e) {
       if (e instanceof ActionFailure)
         return { ok: false, error: e.error, message: e.message };
-      throw e;
+      // redirect(), notFound() and friends must reach Next untouched.
+      unstable_rethrow(e);
+      throw sanitizeError(e);
     }
   };
+}
+
+/**
+ * Drizzle's query errors carry the bound parameters (birth date, zip, message
+ * text) in their message, `params`, `query` and `cause`. Keep only the class
+ * name and Postgres error code, which help debugging without leaking values.
+ */
+function sanitizeError(e: unknown): Error {
+  const name = e instanceof Error ? e.constructor.name : typeof e;
+  const code = findPgCode(e);
+  return new Error(
+    `Server action failed (${name}${code ? `, code ${code}` : ""})`,
+  );
+}
+
+function findPgCode(e: unknown): string | undefined {
+  let current: unknown = e;
+  for (let depth = 0; depth < 5 && current; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
 }
