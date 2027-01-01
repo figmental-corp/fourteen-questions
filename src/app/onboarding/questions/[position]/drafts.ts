@@ -17,6 +17,25 @@ export function draftToKeep(draft: Draft, savedText: string): Draft | null {
     : draft;
 }
 
+/**
+ * What the box holds once the page is ready. `typed` is what it held before
+ * that: anything typed while the page was loading is newest, so it wins.
+ */
+export function initialDraft(
+  saved: Draft,
+  stored: Draft | null,
+  typed: string,
+): Draft {
+  if (typed !== saved.text && normalizeQuestion(typed) !== "") {
+    return { text: typed, libraryId: saved.libraryId };
+  }
+  return (stored && draftToKeep(stored, saved.text)) ?? saved;
+}
+
+function sameDraft(a: Draft | null, b: Draft | null): boolean {
+  return a?.text === b?.text && a?.libraryId === b?.libraryId;
+}
+
 function parse(raw: string | null): Draft | null {
   if (raw === null) return null;
   const value = JSON.parse(raw);
@@ -34,31 +53,47 @@ function parse(raw: string | null): Draft | null {
 export function createDraftStore(
   getStorage: () => Pick<Storage, "getItem" | "setItem" | "removeItem">,
 ) {
-  const memory = new Map<string, Draft>();
+  // `replaced` is the older stored draft that the one in memory stands in for.
+  const memory = new Map<string, { draft: Draft; replaced: Draft | null }>();
+
+  function read(key: string): Draft | null {
+    try {
+      return parse(getStorage().getItem(key));
+    } catch {
+      return null;
+    }
+  }
+
   return {
     load(key: string): Draft | null {
-      const held = memory.get(key);
-      if (held) return held;
-      try {
-        return parse(getStorage().getItem(key));
-      } catch {
-        return null;
-      }
+      return memory.get(key)?.draft ?? read(key);
     },
     save(key: string, draft: Draft): void {
       try {
         getStorage().setItem(key, JSON.stringify(draft));
         memory.delete(key);
       } catch {
-        memory.set(key, draft);
+        const held = memory.get(key);
+        memory.set(key, { draft, replaced: held ? held.replaced : read(key) });
       }
     },
-    clear(key: string): void {
-      memory.delete(key);
+    /**
+     * Removes the stored draft only if it is still `draft`, the one the caller
+     * last loaded or saved. Newer text from another tab stays.
+     */
+    clear(key: string, draft: Draft): void {
+      const held = memory.get(key);
+      let expected: Draft | null = draft;
+      if (held && sameDraft(held.draft, draft)) {
+        memory.delete(key);
+        expected = held.replaced;
+      }
+      const stored = read(key);
+      if (!stored || !sameDraft(stored, expected)) return;
       try {
         getStorage().removeItem(key);
       } catch {
-        // Nothing was stored, so there is nothing to remove.
+        // It stays until the next visit, where it is dropped if already saved.
       }
     },
   };

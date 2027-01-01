@@ -49,19 +49,11 @@ export function backPath(position: number): string {
   return position === 1 ? "/onboarding/location" : questionPath(position - 1);
 }
 
-/**
- * Where "Save & next" goes. /onboarding picks the right page itself, so it is
- * used after question 7 and after an edit once all seven are saved. Pressing
- * on without a change steps to the next question, so all seven can be reviewed.
- */
-export function nextPaths(
-  position: number,
-  savedPositions: number[],
-): { changed: string; unchanged: string } {
-  const next =
-    position === QUESTION_COUNT ? "/onboarding" : questionPath(position + 1);
-  const allSaved = savedPositions.length === QUESTION_COUNT;
-  return { changed: allSaved ? "/onboarding" : next, unchanged: next };
+/** Where "Save & next" goes. After the last, /onboarding picks the page. */
+export function nextPath(position: number): string {
+  return position === QUESTION_COUNT
+    ? "/onboarding"
+    : questionPath(position + 1);
 }
 
 /** Advice once there is enough text to judge. */

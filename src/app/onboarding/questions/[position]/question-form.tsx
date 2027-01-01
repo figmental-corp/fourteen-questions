@@ -46,7 +46,7 @@ export function QuestionForm({
   library,
   usedIds,
   backHref,
-  nextHrefs,
+  nextHref,
 }: {
   userId: string;
   position: number;
@@ -55,21 +55,27 @@ export function QuestionForm({
   library: LibraryItem[];
   usedIds: string[];
   backHref: string;
-  nextHrefs: { changed: string; unchanged: string };
+  nextHref: string;
 }) {
   const router = useRouter();
   const counterId = useId();
   const errorId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const adviceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { draft, update, clearStored } = useDraft(
+  const { draft, ready, update, clearStored } = useDraft(
     userId,
     position,
     { text: savedText, libraryId: savedLibraryId },
     fieldRef,
   );
   const [advice, setAdvice] = useState<Advice | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    attempt: number;
+  } | null>(null);
+  const attempt = useRef(0);
+  // True once the person heads elsewhere, so a slow save can't pull them on.
+  const leaving = useRef(false);
   const [announcement, setAnnouncement] = useState("");
   const [saving, setSaving] = useState(false);
   const [navigating, startNavigation] = useTransition();
@@ -79,7 +85,18 @@ export function QuestionForm({
   const length = questionLength(text);
   const tooLong = length > QUESTION_MAX;
 
-  useEffect(() => () => clearTimeout(adviceTimer.current), []);
+  useEffect(() => {
+    const leave = () => {
+      leaving.current = true;
+    };
+    leaving.current = false;
+    window.addEventListener("popstate", leave);
+    return () => {
+      leave();
+      window.removeEventListener("popstate", leave);
+      clearTimeout(adviceTimer.current);
+    };
+  }, []);
 
   function handleTyping(value: string) {
     // An emptied box is a fresh start, no longer based on a library question.
@@ -104,22 +121,27 @@ export function QuestionForm({
   }
 
   function showError(message: string) {
-    setError(message);
+    clearTimeout(adviceTimer.current);
+    setAdvice(null);
+    attempt.current += 1;
+    setError({ message, attempt: attempt.current });
     fieldRef.current?.focus();
   }
 
   function goTo(href: string) {
+    if (leaving.current) return;
     startNavigation(() => router.push(href));
   }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (pending) return;
+    if (pending || !ready) return;
+    leaving.current = false;
     setError(null);
 
     if (savedText !== "" && sameQuestion(text, savedText)) {
       clearStored();
-      goTo(nextHrefs.unchanged);
+      goTo(nextHref);
       return;
     }
     const problem = problemWith(text);
@@ -137,7 +159,7 @@ export function QuestionForm({
       });
       if (result.ok) {
         clearStored();
-        goTo(nextHrefs.changed);
+        goTo(nextHref);
       } else if (result.error === "conflict" || result.error === "forbidden") {
         // An earlier step is missing or the account closed: let the server
         // pick the page. The draft stays.
@@ -196,8 +218,14 @@ export function QuestionForm({
       </p>
 
       {error && (
-        <p id={errorId} role="alert" className={`mt-1 ${errorClass}`}>
-          {error}
+        // A new key each time, so pressing Save again repeats the announcement.
+        <p
+          key={error.attempt}
+          id={errorId}
+          role="alert"
+          className={`mt-1 ${errorClass}`}
+        >
+          {error.message}
         </p>
       )}
       {/* Always present, so screen readers notice when a note appears. */}
@@ -230,10 +258,21 @@ export function QuestionForm({
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-3">
-        <Link href={backHref} prefetch={false} className={secondaryButtonClass}>
+        <Link
+          href={backHref}
+          prefetch={false}
+          onNavigate={() => {
+            leaving.current = true;
+          }}
+          className={secondaryButtonClass}
+        >
           Back
         </Link>
-        <button type="submit" className={primaryButtonClass} disabled={pending}>
+        <button
+          type="submit"
+          className={primaryButtonClass}
+          disabled={pending || !ready}
+        >
           {saving ? "Saving…" : "Save & next"}
         </button>
       </div>

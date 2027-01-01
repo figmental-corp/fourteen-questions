@@ -3,6 +3,7 @@ import {
   createDraftStore,
   draftKey,
   draftToKeep,
+  initialDraft,
 } from "~/app/onboarding/questions/[position]/drafts";
 import {
   adviceToShow,
@@ -10,7 +11,7 @@ import {
   filterLibrary,
   isOwnWriting,
   mixCategories,
-  nextPaths,
+  nextPath,
   parsePosition,
   usedLibraryIds,
 } from "~/app/onboarding/questions/[position]/logic";
@@ -62,25 +63,13 @@ describe("where the buttons go", () => {
     expect(backPath(4)).toBe("/onboarding/questions/3");
   });
 
-  it("moves to the next question while some are missing", () => {
-    expect(nextPaths(2, [1, 2, 3])).toEqual({
-      changed: "/onboarding/questions/3",
-      unchanged: "/onboarding/questions/3",
-    });
-  });
-
-  it("lets onboarding pick the page after question 7", () => {
-    expect(nextPaths(7, [1, 2, 3, 4, 5, 6])).toEqual({
-      changed: "/onboarding",
-      unchanged: "/onboarding",
-    });
-  });
-
-  it("with all seven saved, finishes after an edit but steps through a review", () => {
-    expect(nextPaths(2, [1, 2, 3, 4, 5, 6, 7])).toEqual({
-      changed: "/onboarding",
-      unchanged: "/onboarding/questions/3",
-    });
+  it("goes to the next question, then lets onboarding pick after the last", () => {
+    expect([1, 2, 6].map(nextPath)).toEqual([
+      "/onboarding/questions/2",
+      "/onboarding/questions/3",
+      "/onboarding/questions/7",
+    ]);
+    expect(nextPath(7)).toBe("/onboarding");
   });
 });
 
@@ -171,7 +160,7 @@ describe("drafts", () => {
     createDraftStore(() => storage).save("k", { text: "Hi", libraryId: "a" });
     const later = createDraftStore(() => storage);
     expect(later.load("k")).toEqual({ text: "Hi", libraryId: "a" });
-    later.clear("k");
+    later.clear("k", { text: "Hi", libraryId: "a" });
     expect(later.load("k")).toBeNull();
     expect(storage.data.size).toBe(0);
   });
@@ -194,7 +183,7 @@ describe("drafts", () => {
     expect(store.load("k")).toBeNull();
     store.save("k", { text: "Hi", libraryId: null });
     expect(store.load("k")).toEqual({ text: "Hi", libraryId: null });
-    store.clear("k");
+    store.clear("k", { text: "Hi", libraryId: null });
     expect(store.load("k")).toBeNull();
   });
 
@@ -217,6 +206,52 @@ describe("drafts", () => {
     expect(store.load("k")?.text).toBe("three");
   });
 
+  it("clears only the draft it is given, so another tab's newer text stays", () => {
+    const storage = fakeStorage();
+    const tabA = createDraftStore(() => storage);
+    const tabB = createDraftStore(() => storage);
+    const first = { text: "First version", libraryId: null };
+    const newer = { text: "Newer from tab B", libraryId: null };
+
+    tabA.save("k", first);
+    expect(tabB.load("k")).toEqual(first);
+    tabB.save("k", newer);
+    tabA.clear("k", first);
+    expect(tabB.load("k")).toEqual(newer);
+    expect(tabA.load("k")).toEqual(newer);
+
+    tabB.clear("k", newer);
+    expect(tabA.load("k")).toBeNull();
+  });
+
+  it("leaves another tab's draft when this tab never had one", () => {
+    const storage = fakeStorage();
+    const tabA = createDraftStore(() => storage);
+    const tabB = createDraftStore(() => storage);
+    expect(tabA.load("k")).toBeNull();
+    tabB.save("k", { text: "From tab B", libraryId: null });
+    tabA.clear("k", { text: "Saved question?", libraryId: null });
+    expect(tabB.load("k")?.text).toBe("From tab B");
+  });
+
+  it("clearing text held in memory also clears the older copy it replaced", () => {
+    const storage = fakeStorage();
+    let full = false;
+    const store = createDraftStore(() => ({
+      ...storage,
+      setItem: (k: string, v: string) => {
+        if (full) throw new Error("QuotaExceededError");
+        storage.setItem(k, v);
+      },
+    }));
+    store.save("k", { text: "one", libraryId: null });
+    full = true;
+    store.save("k", { text: "two", libraryId: null });
+    store.save("k", { text: "three", libraryId: null });
+    store.clear("k", { text: "three", libraryId: null });
+    expect(store.load("k")).toBeNull();
+  });
+
   it("drops a draft that is blank or matches the saved text", () => {
     const draft = (text: string) => ({ text, libraryId: null });
     expect(draftToKeep(draft("  "), "")).toBeNull();
@@ -225,5 +260,42 @@ describe("drafts", () => {
       draftToKeep(draft(" Saved  question? "), "Saved question?"),
     ).toBeNull();
     expect(draftToKeep(draft("New"), "Saved question?")).toEqual(draft("New"));
+  });
+
+  describe("what the box starts with", () => {
+    const saved = { text: "Saved question?", libraryId: "a" };
+    const empty = { text: "", libraryId: null };
+    const stored = { text: "Stored draft", libraryId: "b" };
+
+    it("uses a stored draft when nothing was typed yet", () => {
+      expect(initialDraft(saved, stored, saved.text)).toEqual(stored);
+      expect(initialDraft(empty, stored, "")).toEqual(stored);
+      expect(initialDraft(empty, stored, "  ")).toEqual(stored);
+    });
+
+    it("lets text typed before hydration win over a stored draft", () => {
+      expect(initialDraft(empty, stored, "Just typed")).toEqual({
+        text: "Just typed",
+        libraryId: null,
+      });
+      expect(initialDraft(saved, null, "Saved question, edited?")).toEqual({
+        text: "Saved question, edited?",
+        libraryId: "a",
+      });
+    });
+
+    it("falls back to the saved text", () => {
+      expect(initialDraft(saved, null, saved.text)).toEqual(saved);
+      expect(
+        initialDraft(saved, { text: " ", libraryId: null }, saved.text),
+      ).toEqual(saved);
+      expect(
+        initialDraft(
+          saved,
+          { ...stored, text: "Saved  question?" },
+          saved.text,
+        ),
+      ).toEqual(saved);
+    });
   });
 });

@@ -10,7 +10,7 @@ import { requireStep } from "../../_lib/guard";
 import {
   backPath,
   mixCategories,
-  nextPaths,
+  nextPath,
   parsePosition,
   QUESTION_FIELD_ID,
   usedLibraryIds,
@@ -87,10 +87,7 @@ export default async function QuestionPage({ params }: Props) {
         library={library}
         usedIds={usedLibraryIds(library, saved)}
         backHref={backPath(position)}
-        nextHrefs={nextPaths(
-          position,
-          saved.map((q) => q.position),
-        )}
+        nextHref={nextPath(position)}
       />
     </main>
   );
