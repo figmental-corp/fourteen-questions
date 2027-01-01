@@ -4,11 +4,13 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { RAW_TEXT_MAX, RAW_TEXT_MESSAGE } from "~/lib/question-rules";
 import { db } from "~/server/db";
+import { photoStore } from "~/server/photo-store";
 import {
   saveBirthDate,
   saveZip,
   zipSchema,
 } from "~/server/services/onboarding";
+import { MAX_PHOTO_BYTES, savePhoto } from "~/server/services/photos";
 import { saveQuestion } from "~/server/services/questions";
 import { action } from "./action";
 
@@ -36,6 +38,21 @@ export const submitQuestion = action(
     // Drops pages kept for the browser's Back button, which would otherwise
     // reopen with the text from before this save.
     refresh();
+  },
+  { allowNotOnboarded: true },
+);
+
+/** The file's declared name and type are ignored; only its bytes count. */
+export const submitPhoto = action(
+  z.object({
+    photo: z
+      .file("Choose a photo.")
+      .min(1, "That file is empty. Choose a photo.")
+      .max(MAX_PHOTO_BYTES, "That photo is too big. Choose one under 4 MB."),
+  }),
+  async ({ viewer, input }) => {
+    const bytes = new Uint8Array(await input.photo.arrayBuffer());
+    await savePhoto(db(), photoStore(), viewer.userId, bytes);
   },
   { allowNotOnboarded: true },
 );

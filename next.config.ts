@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // `next dev` logs Server Function arguments, which would print birth dates and zips.
   logging: { serverFunctions: false },
+  // Photos may be 4 MB; the rest is room for the multipart wrapping. Vercel stops at 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4.2mb" } },
   turbopack: {
     rules: {
       "*.css": {

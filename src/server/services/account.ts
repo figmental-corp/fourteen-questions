@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "~/server/db";
 import {
   deckCards,
@@ -9,20 +9,27 @@ import {
   questQuestionSets,
   viewerMarks,
 } from "~/server/db/schema";
+import type { PhotoStore } from "~/server/photo-store";
 
 /**
  * Clear a deleted person's private details. Safe to repeat: the first
  * `deletedAt` is kept. An unknown Clerk id gets a deleted placeholder row.
  *
- * Every value written is a constant (null, [], "deleted"), and questions are
- * deleted by the internal user id, so no birth date, zip, coordinates, name or
- * question text is ever a bound parameter that a query error could log.
+ * Every value written in the transaction is a constant (null, [], "deleted"),
+ * and questions are deleted by the internal user id, so no birth date, zip,
+ * coordinates, name or question text is ever a bound parameter that a query
+ * error could log.
  *
- * `photoBlobKey` is left alone on purpose: part 3 deletes the file from blob
- * storage and then clears the key.
+ * The photo file goes last, after everything else is committed. If that fails
+ * this throws with the key kept, so the caller's retry finishes the job.
+ * Storage isn't used at all when there is no photo.
  */
-export async function eraseAccount(db: Db, clerkUserId: string): Promise<void> {
-  await db.transaction(async (tx) => {
+export async function eraseAccount(
+  db: Db,
+  clerkUserId: string,
+  store: PhotoStore,
+): Promise<void> {
+  const erased = await db.transaction(async (tx) => {
     const wiped = {
       status: "deleted" as const,
       deletedAt: sql`coalesce(${profiles.deletedAt}, now())`,
@@ -47,8 +54,11 @@ export async function eraseAccount(db: Db, clerkUserId: string): Promise<void> {
         deletedAt: sql`now()`,
       })
       .onConflictDoUpdate({ target: profiles.clerkUserId, set: wiped })
-      .returning({ userId: profiles.userId });
-    if (!erased) return;
+      // Read by the statement that marks the profile deleted: an upload either
+      // committed before it and shows up here, or finds the account inactive
+      // and removes its own file.
+      .returning({ userId: profiles.userId, photoKey: profiles.photoBlobKey });
+    if (!erased) throw new Error("Profile missing after upsert");
 
     const theirQuestions = tx
       .select({ id: questions.id })
@@ -71,5 +81,29 @@ export async function eraseAccount(db: Db, clerkUserId: string): Promise<void> {
       .set({ sourceQuestionId: null })
       .where(inArray(questQuestionSets.sourceQuestionId, theirQuestions));
     await tx.delete(questions).where(eq(questions.userId, erased.userId));
+    return erased;
   });
+
+  if (erased.photoKey) {
+    await erasePhoto(db, store, erased.userId, erased.photoKey);
+  }
+}
+
+async function erasePhoto(
+  db: Db,
+  store: PhotoStore,
+  userId: string,
+  key: string,
+): Promise<void> {
+  try {
+    await store.delete(key);
+    await db
+      .update(profiles)
+      .set({ photoBlobKey: null })
+      .where(and(eq(profiles.userId, userId), eq(profiles.photoBlobKey, key)));
+  } catch (e) {
+    // Storage and query errors can contain the key, so keep only the class name.
+    const name = e instanceof Error ? e.constructor.name : typeof e;
+    throw new Error(`Could not finish deleting the photo (${name})`);
+  }
 }

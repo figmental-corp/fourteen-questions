@@ -18,7 +18,8 @@ export type ActionError =
   | "invalid_input"
   | "rate_limited"
   | "conflict"
-  | "not_found";
+  | "not_found"
+  | "unavailable";
 
 export class ActionFailure extends Error {
   constructor(

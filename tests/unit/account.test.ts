@@ -1,6 +1,11 @@
+import { inspect } from "node:util";
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb } from "../helpers/db";
+import {
+  memoryPhotoStore,
+  untouchablePhotoStore,
+} from "../helpers/photo-store";
 
 vi.mock("server-only", () => ({}));
 // onboarding.ts pulls in action.ts, which imports getViewer, the env and the real database.
@@ -73,7 +78,7 @@ const questionsOf = (userId: string) =>
 describe("eraseAccount", () => {
   it("clears private details and deletes questions", async () => {
     const { clerkUserId, userId } = await seed();
-    await eraseAccount(t.db, clerkUserId);
+    await eraseAccount(t.db, clerkUserId, memoryPhotoStore());
     const p = await profileOf(userId);
     expect(p.status).toBe("deleted");
     expect(p.deletedAt).toBeInstanceOf(Date);
@@ -92,17 +97,17 @@ describe("eraseAccount", () => {
 
   it("keeps the first deletedAt when repeated", async () => {
     const { clerkUserId, userId } = await seed();
-    await eraseAccount(t.db, clerkUserId);
+    await eraseAccount(t.db, clerkUserId, memoryPhotoStore());
     const first = (await profileOf(userId)).deletedAt;
     await new Promise((r) => setTimeout(r, 20));
-    await eraseAccount(t.db, clerkUserId);
+    await eraseAccount(t.db, clerkUserId, memoryPhotoStore());
     expect((await profileOf(userId)).deletedAt).toEqual(first);
   });
 
   it("leaves other people's data alone", async () => {
     const a = await seed();
     const b = await seed();
-    await eraseAccount(t.db, a.clerkUserId);
+    await eraseAccount(t.db, a.clerkUserId, memoryPhotoStore());
     const p = await profileOf(b.userId);
     expect(p.status).toBe("active");
     expect(p.deletedAt).toBeNull();
@@ -155,7 +160,7 @@ describe("eraseAccount", () => {
       sourceQuestionId: qa.id,
     });
 
-    await eraseAccount(t.db, a.clerkUserId);
+    await eraseAccount(t.db, a.clerkUserId, memoryPhotoStore());
 
     expect(await questionsOf(a.userId)).toHaveLength(0);
     expect(
@@ -187,7 +192,7 @@ describe("eraseAccount", () => {
 
   it("stays deleted when user.created arrives after user.deleted", async () => {
     const clerkUserId = `clerk_late_${Math.random()}`;
-    await eraseAccount(t.db, clerkUserId);
+    await eraseAccount(t.db, clerkUserId, memoryPhotoStore());
     const v = await ensureProfile(t.db, clerkUserId);
     expect(v.status).toBe("deleted");
     expect(v.deletedAt).toBeInstanceOf(Date);
@@ -200,13 +205,13 @@ describe("eraseAccount", () => {
 
   it("keeps one tombstone when an unknown id is erased twice", async () => {
     const clerkUserId = `clerk_twice_${Math.random()}`;
-    await eraseAccount(t.db, clerkUserId);
+    await eraseAccount(t.db, clerkUserId, memoryPhotoStore());
     const [first] = await t.db
       .select()
       .from(profiles)
       .where(eq(profiles.clerkUserId, clerkUserId));
     await new Promise((r) => setTimeout(r, 20));
-    await eraseAccount(t.db, clerkUserId);
+    await eraseAccount(t.db, clerkUserId, memoryPhotoStore());
     const rows = await t.db
       .select()
       .from(profiles)
@@ -214,5 +219,73 @@ describe("eraseAccount", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.status).toBe("deleted");
     expect(rows[0]?.deletedAt).toEqual(first?.deletedAt);
+  });
+
+  describe("the photo", () => {
+    const KEY = "photos/sam.jpg";
+    async function seedWithFile() {
+      const store = memoryPhotoStore();
+      store.files.set(KEY, Buffer.from("jpeg"));
+      return { ...(await seed()), store };
+    }
+
+    it("deletes the file and clears the key, and can run again", async () => {
+      const { clerkUserId, userId, store } = await seedWithFile();
+      await eraseAccount(t.db, clerkUserId, store);
+      expect(store.files.size).toBe(0);
+      expect((await profileOf(userId)).photoBlobKey).toBeNull();
+      // Nothing left to delete, so storage isn't needed any more.
+      await eraseAccount(t.db, clerkUserId, untouchablePhotoStore);
+    });
+
+    it("clears private details but keeps the key when deleting fails, then a retry finishes", async () => {
+      const { clerkUserId, userId, store } = await seedWithFile();
+      store.fail.delete = true;
+      const err = await eraseAccount(t.db, clerkUserId, store).catch((e) => e);
+      expect(err).toBeInstanceOf(Error);
+      expect(inspect(err, { depth: null, showHidden: true })).not.toContain(
+        KEY,
+      );
+      const p = await profileOf(userId);
+      expect(p.status).toBe("deleted");
+      expect(p.birthDate).toBeNull();
+      expect(p.firstName).toBeNull();
+      expect(p.photoBlobKey).toBe(KEY);
+      expect(await questionsOf(userId)).toHaveLength(0);
+
+      store.fail.delete = false;
+      await eraseAccount(t.db, clerkUserId, store);
+      expect(store.files.size).toBe(0);
+      const after = await profileOf(userId);
+      expect(after.photoBlobKey).toBeNull();
+      expect(after.deletedAt).toEqual(p.deletedAt);
+    });
+
+    it("only clears the key it deleted", async () => {
+      const { clerkUserId, userId, store } = await seedWithFile();
+      const keyChanges = {
+        ...store,
+        delete: async (key: string) => {
+          await store.delete(key);
+          await t.db
+            .update(profiles)
+            .set({ photoBlobKey: "photos/other.jpg" })
+            .where(eq(profiles.userId, userId));
+        },
+      };
+      await eraseAccount(t.db, clerkUserId, keyChanges);
+      expect((await profileOf(userId)).photoBlobKey).toBe("photos/other.jpg");
+    });
+
+    it("never touches storage without a photo", async () => {
+      const { clerkUserId, userId } = await seed();
+      await t.db
+        .update(profiles)
+        .set({ photoBlobKey: null })
+        .where(eq(profiles.userId, userId));
+      await eraseAccount(t.db, clerkUserId, untouchablePhotoStore);
+      await eraseAccount(t.db, "clerk_never_seen", untouchablePhotoStore);
+      expect((await profileOf(userId)).status).toBe("deleted");
+    });
   });
 });
