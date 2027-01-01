@@ -63,18 +63,20 @@ describe("normalizeQuestion", () => {
     expect(normalizeQuestion("mysite\u200B.com")).toBe("mysite.com");
   });
   it("keeps zero-width joiners inside emoji and drops stray ones", () => {
-    const family = "\u{1F468}‍\u{1F469}‍\u{1F467}";
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}";
     expect(normalizeQuestion(`a ${family} b`)).toBe(`a ${family} b`);
-    expect(normalizeQuestion("a‍b \u{1F468}‍ c")).toBe("ab \u{1F468} c");
+    expect(normalizeQuestion("a\u200Db \u{1F468}\u200D c")).toBe(
+      "ab \u{1F468} c",
+    );
   });
   it("turns control characters and blank-rendering letters into spaces", () => {
-    expect(normalizeQuestion("a\u0000bㅤc⠀d")).toBe("a b c d");
+    expect(normalizeQuestion("a\u0000b\u3164c\u2800d")).toBe("a b c d");
   });
   it("removes lone surrogates so the text is valid for Postgres", () => {
     expect(normalizeQuestion("ab\uD800cd")).toBe("abcd");
   });
   it("composes accents so lengths match what the database counts", () => {
-    expect(normalizeQuestion("café")).toBe("café");
+    expect(normalizeQuestion("cafe\u0301")).toBe("caf\u00E9");
   });
 });
 
@@ -93,8 +95,8 @@ describe("blockReason length", () => {
     expect(blockReason("\u{1F600}".repeat(9))).toBe("too_short");
   });
   it("counts accented and smart-quoted text correctly", () => {
-    expect(blockReason("é".repeat(200))).toBeNull();
-    expect(blockReason("é".repeat(200))).toBeNull(); // composes to 200
+    expect(blockReason("\u00E9".repeat(200))).toBeNull();
+    expect(blockReason("e\u0301".repeat(200))).toBeNull(); // composes to 200
     expect(blockReason("’".repeat(201))).toBe("too_long");
   });
   it("cannot be padded short or long with invisible characters", () => {
@@ -104,9 +106,117 @@ describe("blockReason length", () => {
     expect(blockReason("a".repeat(200) + "\u200B".repeat(50))).toBeNull();
   });
   it("treats a joined emoji as its real code point count", () => {
-    const family = "\u{1F468}‍\u{1F469}‍\u{1F467}"; // 5 code points
+    const family = "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}"; // 5 code points
     expect(blockReason(family.repeat(40))).toBeNull(); // 200
     expect(blockReason(family.repeat(41))).toBe("too_long"); // 205
+  });
+});
+
+describe("normalizeQuestion: default-ignorable and format characters (round 1)", () => {
+  it.each([
+    ["variation selector after a letter", "mysite\uFE0F.com", "mysite.com"],
+    ["variation selector in a scheme", "https\uFE0F://x.co", "https://x.co"],
+    ["mongolian free variation selector", "a\u180Bb", "ab"],
+    ["musical symbol format char", "a\u{1D173}b", "ab"],
+    ["arabic number sign", "a\u0600b", "ab"],
+    ["variation selector supplement", "a\u{E0100}b", "ab"],
+    ["lone variation selector after a digit", "a1\uFE0Fb", "a1b"],
+    ["keycap variation selector without a keycap", "#\uFE0F", "#"],
+  ])("strips %s", (_n, input, expected) => {
+    expect(normalizeQuestion(input)).toBe(expected);
+  });
+  it.each([
+    ["red heart", "\u2764\uFE0F"],
+    ["family", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}"],
+    ["keycap one", "1\uFE0F\u20E3"],
+    ["keycap hash", "#\uFE0F\u20E3"],
+    ["couple with heart", "\u{1F468}\u200D\u2764\uFE0F\u200D\u{1F468}"],
+    ["skin tone", "\u{1F44D}\u{1F3FD}"],
+  ])("keeps %s unchanged", (_n, emoji) => {
+    expect(normalizeQuestion(`a ${emoji} b`)).toBe(`a ${emoji} b`);
+  });
+  it("turns a blank-rendering letter into a space in the saved text", () => {
+    expect(normalizeQuestion("mysite\u3164.com")).toBe("mysite .com");
+  });
+});
+
+describe("blockReason cannot be evaded with invisible characters (round 1)", () => {
+  it.each([
+    "See https\uFE0F://x.co what do you think?",
+    "Have you seen mysite\uFE0F.com yet?",
+    "Have you seen mysite\u180B.com yet?",
+    "Have you seen mysite\u{1D173}.com yet?",
+    "Have you seen mysite\u0600.com yet?",
+    "Have you seen mysite\u{E0100}.com yet?",
+    "Have you seen mysite\u3164.com yet?",
+    "Have you seen mysite\uFFA0.com yet?",
+    "Have you seen mysite\u115F.com yet?",
+  ])("still sees the link in %j", (q) => {
+    expect(blockReason(q)).toBe("link");
+  });
+  it.each([
+    "Will you email me\uFE0F@example.com?",
+    "Can you text me at 212\u3164555\u31640142?",
+  ])("still sees the contact detail in %j", (q) => {
+    expect(blockReason(q)).toBe("contact");
+  });
+  it("cannot pad the minimum length", () => {
+    expect(blockReason("abcdefghi\uFE0F")).toBe("too_short");
+    expect(blockReason("abcdefghi\u{E0100}\u0600\u180B")).toBe("too_short");
+  });
+  it("counts real emoji as the characters they are", () => {
+    expect(blockReason("\u2764\uFE0F".repeat(100))).toBeNull(); // 200
+    expect(blockReason("\u2764\uFE0F".repeat(101))).toBe("too_long");
+    expect(blockReason("1\uFE0F\u20E3".repeat(66))).toBeNull(); // 198
+  });
+});
+
+describe("blockReason phone numbers, round 1", () => {
+  it.each([
+    "Can you text me at 2125 5501 4212?",
+    "Can you text me at 2125-5501-4212?",
+    "Can you text me at 212 - 555 - 0142?",
+    "Can you text me at (212) - 555 - 0142?",
+    "Can you text me at 212\u2013555\u20130142?",
+    "Can you text me at 212\u2212555\u22120142?",
+    "Can you text me at 212\u2011555\u20110142?",
+    "Can you text me at 212/555/0142?",
+    "Can you text me at 212_555_0142?",
+    "Can you text me at \u0662\u0661\u0662 \u0665\u0665\u0665 \u0660\u0661\u0664\u0662?",
+    "Can you text me at \uFF12\uFF11\uFF12 \uFF15\uFF15\uFF15 \uFF10\uFF11\uFF14\uFF12?",
+  ])("blocks %s", (q) => {
+    expect(blockReason(q)).toBe("contact");
+  });
+  it.each([
+    "What happened between 2010 2011 and 2012 to you?",
+    "Which of 1999 2000 2001 2002 felt like your year?",
+    "What changed between 1987, 1988 and 1990 for you?",
+    "What would you do with $1,000,000,000 in the bank?",
+    "What would you do with 1,000,000,000 dollars today?",
+  ])("allows %s", (q) => {
+    expect(blockReason(q)).toBeNull();
+  });
+});
+
+describe("blockReason short link domains, round 1", () => {
+  it.each([
+    "Have you seen x.com lately, what do you think?",
+    "Did you see my post on t.co earlier?",
+    "Can you message me on t.me/somebody please?",
+    "Can you message me on wa.me/15551234567 please?",
+    "Can you message me on fb.me today please?",
+    "Can you message me on m.me today please?",
+    "Can you message me on jane.me/hello please?",
+  ])("blocks %s", (q) => {
+    expect(blockReason(q)).toBe("link");
+  });
+  it.each([
+    "What would you change about how I said it... about you.me neither?",
+    "Tell me what you think about you.me neither way.",
+    "What is the best thing about the U.S. and the U.K. in 1999?",
+    "What did you love about box.x in your hometown?",
+  ])("allows %s", (q) => {
+    expect(blockReason(q)).toBeNull();
   });
 });
 
@@ -181,7 +291,7 @@ describe("blockReason allows ordinary questions", () => {
     "Where do you live in your daydreams, and what is it like?",
     "What's the story behind your favorite e-mail from a friend?",
     "Tell me about a time you got a 10.0 out of 10 for something.",
-    "What \u{1F3D5}️ trips did you love as a kid \u{1F468}‍\u{1F469}‍\u{1F467}?",
+    "What \u{1F3D5}\uFE0F trips did you love as a kid \u{1F468}\u200D\u{1F469}\u200D\u{1F467}?",
   ])("allows %s", (q) => {
     expect(blockReason(q)).toBeNull();
   });
@@ -289,10 +399,19 @@ describe("speed on hostile input", () => {
     slashes: "/".repeat(big),
     spaces: " ".repeat(big),
     invisible: "a\u200B".repeat(big / 2),
-    joiners: "\u{1F468}‍".repeat(big / 4),
+    joiners: "\u{1F468}\u200D".repeat(big / 4),
     apostrophes: "what's ".repeat(big / 7),
     questions: "Do you ".repeat(big / 7),
     mixed: "https://www.a.com ".repeat(big / 18),
+    selectors: "a\uFE0F".repeat(big / 2),
+    keycaps: "1\uFE0F\u20E3".repeat(big / 3),
+    hearts: "\u2764\uFE0F".repeat(big / 2),
+    dashes: "1\u2013".repeat(big / 2),
+    arabicDigits: "\u0661 ".repeat(big / 2),
+    separators: "1 - ".repeat(big / 4),
+    shortDomains: "x.com t.me/ ".repeat(big / 12),
+    meSlash: "a.me/".repeat(big / 5),
+    blanks: "a\u3164.".repeat(big / 3),
   };
   it.each(Object.entries(cases))("stays fast on %s", (_name, text) => {
     const start = performance.now();

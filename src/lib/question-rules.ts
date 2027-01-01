@@ -18,14 +18,20 @@ const ADVICE_SCAN_LIMIT = QUESTION_MAX * 4;
 // Normalising
 // ---------------------------------------------------------------------------
 
-// Invisible characters that can hide a link or pad the length: soft hyphen,
-// combining grapheme joiner, Arabic letter mark, zero-width space/non-joiner,
-// bidi marks and controls, word joiner and invisible operators, BOM,
-// variation selectors other than VS16, and Unicode tag characters.
-// (The zero-width joiner is handled separately, because emoji need it.)
-const INVISIBLE =
-  // biome-ignore lint/suspicious/noMisleadingCharacterClass: VS1-15 are listed on purpose; they are stripped, not combined.
-  /[\u00AD\u034F\u061C\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFE00-\uFE0E\uFEFF\u{E0000}-\u{E007F}]/gu;
+// Everything that renders as nothing and could hide a link or pad the length:
+// default-ignorable code points (variation selectors, soft hyphen, tag and
+// word-joiner characters, fillers) and format characters (bidi controls,
+// zero-width characters, U+0600-style signs). Two are handled separately
+// because emoji need them: the zero-width joiner and VS16.
+const INVISIBLE = /[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu;
+
+// Letters that render blank. Saved text shows them as a space; link and
+// contact checks delete them so they cannot split "mysite" from ".com".
+const BLANK_LETTERS = /[\u115F\u1160\u2800\u3164\uFFA0]/gu;
+
+// VS16 stays only right after an emoji, or between a keycap base and U+20E3.
+const STRAY_SELECTOR =
+  /(?<![\p{Extended_Pictographic}0-9#*])\uFE0F|(?<=[0-9#*])\uFE0F(?!\u20E3)/gu;
 
 // A zero-width joiner survives only between two emoji (optionally with VS16 or
 // a skin-tone modifier on the left); anywhere else it is stripped.
@@ -38,22 +44,28 @@ const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
 // Whitespace, control characters (including NUL) and letters that render blank.
-const SPACE_LIKE = /[\s\p{Cc}ᅟᅠ⠀ㅤﾠ]+/gu;
+const SPACE_LIKE = /[\s\p{Cc}\u2800]+/gu;
 
-const CURLY_SINGLE = /[‘’‚‛′ʼ´`]/g; // ’ → '
-const CURLY_DOUBLE = /[“”„‟″]/g; // “ → "
+const CURLY_SINGLE = /[\u2018\u2019\u201A\u201B\u2032\u02BC\u00B4`]/g; // curly to straight: \u2019 becomes '
+const CURLY_DOUBLE = /[\u201C\u201D\u201E\u201F\u2033]/g; // curly to straight: \u201C becomes "
 
-/** Trims, collapses whitespace, straightens curly quotes, drops invisible characters. */
-export function normalizeQuestion(text: string): string {
+function clean(text: string, blank: string): string {
   return text
     .replace(LONE_SURROGATE, "")
-    .replace(INVISIBLE, "")
+    .replace(BLANK_LETTERS, blank)
+    .replace(INVISIBLE, (c) => (c === "\u200D" || c === "\uFE0F" ? c : ""))
+    .replace(STRAY_SELECTOR, "")
     .replace(STRAY_JOINER, "")
     .replace(CURLY_SINGLE, "'")
     .replace(CURLY_DOUBLE, '"')
     .normalize("NFC")
     .replace(SPACE_LIKE, " ")
     .trim();
+}
+
+/** Trims, collapses whitespace, straightens curly quotes, drops invisible characters. */
+export function normalizeQuestion(text: string): string {
+  return clean(text, " ");
 }
 
 /** Length in code points, which is what Postgres varchar(200) counts. */
@@ -64,8 +76,8 @@ function codePointLength(text: string): number {
 }
 
 /** Lowercased, compatibility-folded (full-width letters, ligatures) text for pattern checks. */
-function forMatching(normalized: string): string {
-  return normalized.normalize("NFKC").toLowerCase();
+function forMatching(text: string): string {
+  return clean(text, "").normalize("NFKC").toLowerCase();
 }
 
 // ---------------------------------------------------------------------------
@@ -98,6 +110,11 @@ const LINK_SCHEME = /(?:https?|ftp):\/\/|\bwww\./;
 // space around the dot, so "life...what", "e.g." and "U.S." never match.
 const LINK_DOMAIN = new RegExp(`(?<=[a-z0-9]{2})\\.(?:${TLDS})(?![a-z0-9])`);
 
+// "x.com", "t.co", "t.me/name", "wa.me/1555", "jane.me/hello": short hosts that
+// people share. A bare "you.me" (a sentence ending with no space) is allowed.
+const LINK_SHORT =
+  /(?<![a-z0-9])(?:x\.com|t\.co|t\.me|wa\.me|fb\.me|m\.me)(?![a-z0-9])|(?<=[a-z0-9])\.me\//;
+
 // "me@example.com": an @ between a name character and a domain.
 const EMAIL = /(?<=[a-z0-9._%+-])@(?=[a-z0-9-]+\.[a-z]{2})/;
 // "add me @somebody": an @ that starts a word and is followed by a name.
@@ -110,26 +127,54 @@ const CONTACT_ON_PLATFORM = new RegExp(
   `\\b(?:add|follow|find|message|dm|text|call|reach|hit)\\s+(?:me|you)\\s+(?:on|at|via|through)\\s+(?:${PLATFORMS})\\b`,
 );
 
+const DASHES = /[\p{Pd}−]/gu;
+const NON_ASCII_DIGIT = /(?![0-9])\p{Nd}/gu;
+
+// Arabic-Indic, full-width and other decimal digits become 0-9. Decimal digits
+// come in runs of ten starting at zero, so the value is the offset from the
+// start of the block (found by stepping back, at most 49 code points).
+function asciiDigit(ch: string): string {
+  const cp = ch.codePointAt(0) ?? 0;
+  let start = cp;
+  while (cp - start < 49 && /\p{Nd}/u.test(String.fromCodePoint(start - 1)))
+    start--;
+  return String((cp - start) % 10);
+}
+
+function isYear(group: string): boolean {
+  const n = Number(group);
+  return group.length === 4 && n >= 1900 && n <= 2099;
+}
+
 /**
- * "212 555 0142", "(212) 555-0142", "2125550142": ten or more digits joined by
- * at most two separator characters at a time. A run made only of four-digit
- * groups ("2010 2011 2012") is a list of years, not a phone number.
- * Scanned by a loop because a regex for this shape is quadratic.
+ * "212 555 0142", "(212) - 555 - 0142", "2125550142": ten or more digits joined
+ * by at most four separator characters at a time. A run made only of years
+ * ("2010 2011 2012") is not a phone number. Commas are not separators, so
+ * "1,000,000,000" stays allowed. Scanned by a loop because a regex for this
+ * shape is quadratic.
  */
-function hasPhoneNumber(text: string): boolean {
+function hasPhoneNumber(raw: string): boolean {
+  const text = raw.replace(DASHES, "-").replace(NON_ASCII_DIGIT, asciiDigit);
   const isSeparator = (c: string) =>
-    c === " " || c === "." || c === "-" || c === "(" || c === ")" || c === "+";
+    c === " " ||
+    c === "." ||
+    c === "-" ||
+    c === "(" ||
+    c === ")" ||
+    c === "+" ||
+    c === "/" ||
+    c === "_";
   let digits = 0;
-  let group = 0;
   let separators = 0;
-  let groups: number[] = [];
+  let group = "";
+  let groups: string[] = [];
   const endRun = (): boolean => {
-    if (group > 0) groups.push(group);
-    const years = groups.length > 1 && groups.every((g) => g === 4);
+    if (group) groups.push(group);
+    const years = groups.length > 1 && groups.every(isYear);
     const found = digits >= 10 && !years;
     digits = 0;
-    group = 0;
     separators = 0;
+    group = "";
     groups = [];
     return found;
   };
@@ -137,11 +182,11 @@ function hasPhoneNumber(text: string): boolean {
     const c = text.charAt(i);
     if (c >= "0" && c <= "9") {
       digits++;
-      group++;
+      group += c;
       separators = 0;
-    } else if (digits > 0 && isSeparator(c) && ++separators <= 2) {
-      if (group > 0) groups.push(group);
-      group = 0;
+    } else if (digits > 0 && isSeparator(c) && ++separators <= 4) {
+      if (group) groups.push(group);
+      group = "";
     } else if (digits > 0 || separators > 0) {
       if (endRun()) return true;
     }
@@ -200,9 +245,10 @@ export function blockReason(text: string): BlockReason | null {
   if (length < QUESTION_MIN) return "too_short";
   if (length > QUESTION_MAX) return "too_long";
 
-  const m = forMatching(normalized);
+  const m = forMatching(text);
   if (EMAIL.test(m)) return "contact";
-  if (LINK_SCHEME.test(m) || LINK_DOMAIN.test(m)) return "link";
+  if (LINK_SCHEME.test(m) || LINK_DOMAIN.test(m) || LINK_SHORT.test(m))
+    return "link";
   if (HANDLE.test(m) || CONTACT_ON_PLATFORM.test(m) || hasPhoneNumber(m))
     return "contact";
   if (IDENTITY_PATTERNS.some((p) => p.test(m))) return "asks_identity";
@@ -303,13 +349,13 @@ const WORN_TOPICS = [
   /\bhow\s+(?:was\s+your\s+day|are\s+you)\b/, // "How was your day?"
 ];
 
-const WORD = /[\p{L}\p{N}'’-]+/gu;
+const WORD = /[\p{L}\p{N}'\u2019-]+/gu;
 
 /** At most one piece of advice, in the order closed, short, not_a_question, worn_topic. */
 export function adviceFor(text: string): Advice | null {
   const normalized = normalizeQuestion(text);
   if (normalized.length > ADVICE_SCAN_LIMIT) return null;
-  const m = forMatching(normalized);
+  const m = forMatching(text);
   const hasQuestionMark = m.includes("?");
 
   if (YES_NO_OPENER.test(m) && !INVITATION.test(m) && !OPEN_WORD.test(m)) {
