@@ -85,6 +85,10 @@ function parseCsv(csv) {
  * @returns {{ id: string; category: string; depth: number; text: string }[]}
  */
 export function parseLibrary(csv) {
+  // A file cut off mid-row would otherwise parse and overwrite that question.
+  if (!csv.endsWith("\n")) {
+    throw new Error("Question library must end with a newline");
+  }
   const [header, ...records] = parseCsv(csv);
   if (!header || header.join(",") !== HEADER.join(",")) {
     throw new Error("Question library has a missing or wrong header");
@@ -105,6 +109,9 @@ export function parseLibrary(csv) {
       throw new Error(`${row} has an unknown category`);
     }
     if (!/^[123]$/.test(depth)) throw new Error(`${row} has an invalid depth`);
+    if (text !== text.trim()) {
+      throw new Error(`${row} has leading or trailing whitespace in text`);
+    }
     if (text.length < 10 || text.length > 200) {
       throw new Error(`${row} has text outside 10-200 characters`);
     }
@@ -149,7 +156,8 @@ export async function loadLibrary(query) {
     );
     await query("commit", []);
   } catch (error) {
-    await query("rollback", []);
+    // If rollback fails too, the original error is the useful one.
+    await query("rollback", []).catch(() => {});
     throw error;
   }
   return rows.length;

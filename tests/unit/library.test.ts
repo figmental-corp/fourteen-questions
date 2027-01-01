@@ -69,12 +69,9 @@ describe("parseLibrary", () => {
     });
   });
 
-  it("handles CRLF and a missing final newline", () => {
+  it("handles CRLF line endings", () => {
     expect(
       parseLibrary(`${head}${id},playful,1,Hello there friend\r\n`),
-    ).toHaveLength(1);
-    expect(
-      parseLibrary(`${head}${id},playful,1,Hello there friend`),
     ).toHaveLength(1);
   });
 
@@ -91,6 +88,14 @@ describe("parseLibrary", () => {
     ["bad depth", `${head}${id},playful,4,Hello there friend\n`],
     ["unknown category", `${head}${id},spicy,1,Hello there friend\n`],
     ["short text", `${head}${id},playful,1,Hi\n`],
+    ["missing final newline", `${head}${id},playful,1,Hello there friend`],
+    [
+      "text cut mid-row",
+      `${head}${id},playful,1,Hello there friend\n${id.replace("3ace", "4ace")},playful,1,Half a que`,
+    ],
+    ["leading space in text", `${head}${id},playful,1, Hello there friend\n`],
+    ["trailing space in text", `${head}${id},playful,1,Hello there friend \n`],
+    ["padded short text", `${head}${id},playful,1,"   Hi       "\n`],
     ["blank line", `${head}\n${id},playful,1,Hello there friend\n`],
     [
       "duplicate id",
@@ -153,6 +158,16 @@ describe("loadLibrary", () => {
     ]);
     await loadLibrary(t.query);
     expect((await one(rows[1].id)).active).toBe(true);
+  });
+
+  it("throws the original error even when rollback fails", async () => {
+    const failing = async (sql: string, params: unknown[] = []) => {
+      if (/set active = false/.test(sql)) throw new Error("boom");
+      if (sql === "rollback") throw new Error("rollback failed");
+      return t.query(sql, params);
+    };
+    await expect(loadLibrary(failing)).rejects.toThrow("boom");
+    await t.query("rollback").catch(() => {});
   });
 
   it("rolls back entirely when a write fails, leaving the library intact", async () => {
