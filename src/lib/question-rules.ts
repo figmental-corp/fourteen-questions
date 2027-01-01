@@ -76,8 +76,20 @@ function codePointLength(text: string): number {
 }
 
 /** Lowercased, compatibility-folded (full-width letters, ligatures) text for pattern checks. */
-function forMatching(text: string): string {
-  return clean(text, "").normalize("NFKC").toLowerCase();
+// Keycap marks (1\uFE0F\u20E3) are dropped so ten keycap digits read as ten digits.
+// Only the matching copy loses them; saved text keeps the emoji.
+const KEYCAP_MARK = /\uFE0F?\u20E3/gu;
+
+/**
+ * The text the patterns run against. Blank letters are either a space or
+ * deleted; callers check both, because a blank letter can stand for a space
+ * ("what is<filler>your") or hide inside a word ("mysite<filler>.com").
+ */
+function forMatching(text: string, blank: " " | ""): string {
+  return clean(text, blank)
+    .replace(KEYCAP_MARK, "")
+    .normalize("NFKC")
+    .toLowerCase();
 }
 
 // ---------------------------------------------------------------------------
@@ -127,7 +139,7 @@ const CONTACT_ON_PLATFORM = new RegExp(
   `\\b(?:add|follow|find|message|dm|text|call|reach|hit)\\s+(?:me|you)\\s+(?:on|at|via|through)\\s+(?:${PLATFORMS})\\b`,
 );
 
-const DASHES = /[\p{Pd}−]/gu;
+const DASHES = /[\p{Pd}\u2212]/gu;
 const NON_ASCII_DIGIT = /(?![0-9])\p{Nd}/gu;
 
 // Arabic-Indic, full-width and other decimal digits become 0-9. Decimal digits
@@ -146,12 +158,26 @@ function isYear(group: string): boolean {
   return group.length === 4 && n >= 1900 && n <= 2099;
 }
 
+// "1/1/2000 - 12/31/2009": whole numbers of month/day/year dates, each joined
+// with a single slash. Anything else that merely looks similar still counts.
+function isDateList(groups: string[], seps: string[]): boolean {
+  if (groups.length < 3 || groups.length % 3 !== 0) return false;
+  for (let i = 0; i < groups.length; i += 3) {
+    const [month, day, year] = [groups[i], groups[i + 1], groups[i + 2]];
+    if (!month || !day || !year || month.length > 2 || day.length > 2)
+      return false;
+    if (!isYear(year) || seps[i + 1] !== "/" || seps[i + 2] !== "/")
+      return false;
+  }
+  return true;
+}
+
 /**
  * "212 555 0142", "(212) - 555 - 0142", "2125550142": ten or more digits joined
  * by at most four separator characters at a time. A run made only of years
- * ("2010 2011 2012") is not a phone number. Commas are not separators, so
- * "1,000,000,000" stays allowed. Scanned by a loop because a regex for this
- * shape is quadratic.
+ * ("2010 2011 2012") or of slash dates is not a phone number. Commas are not
+ * separators, so "1,000,000,000" stays allowed. Scanned by a loop because a
+ * regex for this shape is quadratic.
  */
 function hasPhoneNumber(raw: string): boolean {
   const text = raw.replace(DASHES, "-").replace(NON_ASCII_DIGIT, asciiDigit);
@@ -166,27 +192,40 @@ function hasPhoneNumber(raw: string): boolean {
     c === "_";
   let digits = 0;
   let separators = 0;
+  let pending = ""; // separators seen since the last digit
   let group = "";
   let groups: string[] = [];
+  let seps: string[] = []; // seps[i] is what came before groups[i]
+  const endGroup = () => {
+    if (group) {
+      groups.push(group);
+      group = "";
+    }
+  };
   const endRun = (): boolean => {
-    if (group) groups.push(group);
+    endGroup();
     const years = groups.length > 1 && groups.every(isYear);
-    const found = digits >= 10 && !years;
+    const found = digits >= 10 && !years && !isDateList(groups, seps);
     digits = 0;
     separators = 0;
-    group = "";
+    pending = "";
     groups = [];
+    seps = [];
     return found;
   };
   for (let i = 0; i < text.length; i++) {
     const c = text.charAt(i);
     if (c >= "0" && c <= "9") {
+      if (!group) {
+        seps.push(pending);
+        pending = "";
+      }
       digits++;
       group += c;
       separators = 0;
     } else if (digits > 0 && isSeparator(c) && ++separators <= 4) {
-      if (group) groups.push(group);
-      group = "";
+      endGroup();
+      pending += c;
     } else if (digits > 0 || separators > 0) {
       if (endRun()) return true;
     }
@@ -245,7 +284,14 @@ export function blockReason(text: string): BlockReason | null {
   if (length < QUESTION_MIN) return "too_short";
   if (length > QUESTION_MAX) return "too_long";
 
-  const m = forMatching(text);
+  const spaced = matchReason(forMatching(text, " "));
+  if (spaced) return spaced;
+  const deleted = forMatching(text, "");
+  return matchReason(deleted);
+}
+
+/** The rules that are not about length, run on one form of the text. */
+function matchReason(m: string): BlockReason | null {
   if (EMAIL.test(m)) return "contact";
   if (LINK_SCHEME.test(m) || LINK_DOMAIN.test(m) || LINK_SHORT.test(m))
     return "link";
@@ -355,7 +401,7 @@ const WORD = /[\p{L}\p{N}'\u2019-]+/gu;
 export function adviceFor(text: string): Advice | null {
   const normalized = normalizeQuestion(text);
   if (normalized.length > ADVICE_SCAN_LIMIT) return null;
-  const m = forMatching(text);
+  const m = forMatching(text, " ");
   const hasQuestionMark = m.includes("?");
 
   if (YES_NO_OPENER.test(m) && !INVITATION.test(m) && !OPEN_WORD.test(m)) {

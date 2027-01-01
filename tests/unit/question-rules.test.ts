@@ -167,7 +167,7 @@ describe("blockReason cannot be evaded with invisible characters (round 1)", () 
   it("counts real emoji as the characters they are", () => {
     expect(blockReason("\u2764\uFE0F".repeat(100))).toBeNull(); // 200
     expect(blockReason("\u2764\uFE0F".repeat(101))).toBe("too_long");
-    expect(blockReason("1\uFE0F\u20E3".repeat(66))).toBeNull(); // 198
+    expect(blockReason("#\uFE0F\u20E3".repeat(66))).toBeNull(); // 198
   });
 });
 
@@ -261,6 +261,74 @@ describe("blockReason identity questions", () => {
     "What's your snapchat handle?",
   ])("blocks %s", (q) => {
     expect(blockReason(q)).toBe("asks_identity");
+  });
+});
+
+describe("blockReason matches both forms of blank letters and keycaps (round 2)", () => {
+  it.each([
+    ["identity", "What isㅤyour home address?", "asks_identity"],
+    ["identity, work", "Where doㅤyou live?", "asks_identity"],
+    ["contact on platform", "Will you add meㅤon instagram sometime?", "contact"],
+    ["handle", "Will you add meㅤ@somebody on there?", "contact"],
+    ["link with filler before dot", "Have you seen mysiteㅤ.com yet?", "link"],
+    [
+      "link with filler inside scheme",
+      "See httpsㅤ://x.co what do you think?",
+      "link",
+    ],
+    ["braille blank", "What is⠀your home address?", "asks_identity"],
+    ["hangul filler", "Where doᅟyou live?", "asks_identity"],
+  ])("blocks %s", (_n, q, reason) => {
+    expect(blockReason(q)).toBe(reason);
+  });
+  it("still lets ordinary text with a blank letter through", () => {
+    expect(
+      blockReason("What did you loveㅤmost about your childhood?"),
+    ).toBeNull();
+  });
+});
+
+describe("blockReason sees through keycap digits (round 2)", () => {
+  const keycaps = (digits: string, vs16: boolean) =>
+    [...digits].map((d) => `${d}${vs16 ? "️" : ""}⃣`).join("");
+  it.each([
+    true,
+    false,
+  ])("blocks a phone number written in keycaps (vs16: %s)", (vs16) => {
+    expect(
+      blockReason(`Can you text me at ${keycaps("2125550142", vs16)}?`),
+    ).toBe("contact");
+    expect(
+      blockReason(
+        `Can you text me at ${keycaps("212", vs16)} ${keycaps("555", vs16)} ${keycaps("0142", vs16)}?`,
+      ),
+    ).toBe("contact");
+  });
+  it("keeps the emoji in the saved text", () => {
+    const text = `Can you text me at ${keycaps("1", true)} please?`;
+    expect(normalizeQuestion(text)).toBe(text);
+  });
+  it("allows a few keycap digits", () => {
+    expect(blockReason("What is your top 3️⃣ favorite things to do?")).toBeNull();
+  });
+});
+
+describe("blockReason dates are not phone numbers (round 2)", () => {
+  it.each([
+    "What changed between 1/1/2000 - 12/31/2009 for you?",
+    "What happened from 1/1/2000 to 12/31/2009 in your life?",
+    "What was different between 01/02/1999 and 03/04/2001 for you?",
+    "Which of 1/1/2000 12/31/2009 2/2/2010 mattered most to you?",
+  ])("allows %s", (q) => {
+    expect(blockReason(q)).toBeNull();
+  });
+  it.each([
+    "Can you text me at 212/555/0142?",
+    "Can you text me at 2/12/5550/142 now?",
+    "Can you text me at 21/25/5501/42?",
+    "Can you text me at 1/1/2000 2125550142?",
+  ])("still blocks %s", (q) => {
+    expect(blockReason(q)).toBe("contact");
   });
 });
 
@@ -412,6 +480,9 @@ describe("speed on hostile input", () => {
     shortDomains: "x.com t.me/ ".repeat(big / 12),
     meSlash: "a.me/".repeat(big / 5),
     blanks: "a\u3164.".repeat(big / 3),
+    keycapDigits: "1\u20E3".repeat(big / 2),
+    dates: "1/1/2000 ".repeat(big / 9),
+    blankWords: "what is\u3164your ".repeat(big / 14),
   };
   it.each(Object.entries(cases))("stays fast on %s", (_name, text) => {
     const start = performance.now();
