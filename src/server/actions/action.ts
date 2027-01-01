@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import type { z } from "zod";
 import { getViewer, type Viewer } from "~/server/auth";
 
@@ -71,7 +72,52 @@ export function action<S extends z.ZodType, T>(
     } catch (e) {
       if (e instanceof ActionFailure)
         return { ok: false, error: e.error, message: e.message };
-      throw e;
+      // redirect(), notFound() and friends must reach Next untouched.
+      unstable_rethrow(e);
+      throw sanitizeError(e);
     }
   };
+}
+
+/**
+ * Drizzle's query errors carry the bound parameters (birth date, zip, message
+ * text) in their message, `params`, `query` and `cause`. Keep only the class
+ * name, the Postgres error code and the original stack frames (no message
+ * text), so unexpected errors can still be traced.
+ */
+function sanitizeError(e: unknown): Error {
+  const name = e instanceof Error ? e.constructor.name : typeof e;
+  const code = findPgCode(e);
+  const safe = new Error(
+    `Server action failed (${name}${code ? `, code ${code}` : ""})`,
+  );
+  safe.stack = `${safe.name}: ${safe.message}${safeFrames(e)}`;
+  return safe;
+}
+
+/**
+ * The stack is "<name>: <message>" followed by frames, and a multi-line
+ * message can contain user text shaped like a frame. Strip the exact header
+ * first; if it isn't there, the layout is unknown, so keep no frames.
+ */
+function safeFrames(e: unknown): string {
+  if (!(e instanceof Error) || typeof e.stack !== "string") return "";
+  const header = `${e.name}: ${e.message}`;
+  if (!e.stack.startsWith(header)) return "";
+  return e.stack
+    .slice(header.length)
+    .split("\n")
+    .filter((line) => /^\s+at /.test(line))
+    .map((line) => `\n${line}`)
+    .join("");
+}
+
+function findPgCode(e: unknown): string | undefined {
+  let current: unknown = e;
+  for (let depth = 0; depth < 5 && current; depth++) {
+    const code = (current as { code?: unknown }).code;
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
 }

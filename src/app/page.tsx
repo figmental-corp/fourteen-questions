@@ -6,7 +6,7 @@ import Link from "next/link";
 const steps = [
   {
     title: "Ask & Answer",
-    body: "Write the 7 questions you'd ask to really get to know someone. Answer the first question of people near you, and they'll answer yours.",
+    body: "Write the 7 questions you'd ask to really get to know someone. Answer the first question of someone new, and they'll answer yours.",
   },
   {
     title: "Gradual Reveal",
@@ -14,7 +14,7 @@ const steps = [
   },
   {
     title: "Connect",
-    body: "Then you each choose, privately: penpals or friends. If you match, you see each other's profile, and we suggest a spot nearby for your first meetup.",
+    body: "Then you each choose, privately: penpals, activity partners or friends. If you match, you see each other's profile, and when you live close enough we suggest a place to meet.",
   },
 ];
 
@@ -26,8 +26,8 @@ export default function Home() {
           Get to know someone before you know who they are.
         </h1>
         <p className="mx-auto mt-6 max-w-xl text-lg text-black/60 dark:text-white/60">
-          Fourteen Questions is a slow, question-led way to make a new friend
-          nearby. It starts with curiosity, not pictures and profiles.
+          Fourteen Questions is a slow, question-led way to make a new friend.
+          It starts with curiosity, not pictures and profiles.
         </p>
         <div className="mt-8">
           <Show when="signed-out">

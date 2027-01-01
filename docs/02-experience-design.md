@@ -84,11 +84,11 @@ OPEN ── all 14 ions answered ──► CHOOSING ── overlap ≠ ∅ ─�
 ## 6. Discovery deck
 
 1. **Hard filters:**
-   - **Mutual radius (D-24):** the distance between the two zip-code centroids is within *both* users' travel radius.
+   - **Mutual radius (D-24), off for now (D-39):** the distance between the two zip-code centroids is within *both* users' travel radius.
    - Not yourself, not hidden or blocked in either direction, never paired before.
    - The author has been active in the last 7 days, has capacity, and their intro question is approved.
 2. **Weighted random** within those filters: exposure fairness × responsiveness × newcomer boost × variety. Not ranked by similarity. Surprise is the point.
-3. **About 12 cards a day.** When they run out: "That's everyone near you today. New questions tomorrow." No padding, no fake users.
+3. **About 12 cards a day.** When they run out: "That's everyone for today. New questions tomorrow." No padding, no fake users.
 4. **Card actions:**
 
    | Action | What it does |
@@ -103,17 +103,16 @@ OPEN ── all 14 ions answered ──► CHOOSING ── overlap ≠ ∅ ─�
 ## 7. Onboarding (all 7 questions up front, D-21)
 
 ```
-Welcome → 18+ date of birth → phone verification (D-13) → zip + radius (default 10 mi)
-→ what you're open to (penpal / platonic) → optional interests (for venue suggestions)
-→ write your 7 questions → reveal profile (first name, age, city, photo + optional bio) → Deck
+Welcome → 18+ date of birth → phone verification (D-13) → zip code
+→ write your 7 questions → reveal profile (first name, age, city, photo + optional bio and interests) → Deck
 ```
 
 - **Writing the 7 questions:** one question per screen, with a progress indicator (1/7…7/7) and an autosaved draft.
   - **Starter library:** browse by category (playful, curiosity, values, memory, imagination, craft) and depth. Tap a question to use it as-is or edit it.
   - **The legacy Bad / Good / Better / Best ladder** is ported as the teaching aid.
-  - **AI coach (advisory):** flags questions that are closed, generic, invasive or creepy, and offers rewrites.
+  - **Advice:** built-in checks flag closed, very short or generic questions and suggest a fix. An AI coach that offers rewrites may come later (D-36).
   - **Hard rejects:** questions asking for identifying details (where you live or work, socials, phone), sexual content, harassment, links.
-  - **Q1 is your storefront.** It must pass a quality bar, because it's the only public text.
+  - **Q1 is your storefront**, because it's the only public text. Weak questions get advice, never a block (D-35).
 - **Editing later:** you can edit your set at any time from *You → My questions*. Edits apply only to **new** quests. Open quests keep their locked snapshot, and the UI says so.
 - **Reveal profile is collected now** (D-25) but shown to nobody until a match.
 
@@ -125,6 +124,7 @@ Fourteen questions. Done.   (recap ▾)
 How would you like to keep in touch with Amber Heron?
 They'll only see what you BOTH chose.
   [ ] Penpal    — keep writing, no meeting expected
+  [ ] Activity partner — someone to do things with
   [ ] Platonic  — let's meet up as friends
   ( ) None — this was lovely as it was
                                [ Seal my answer ]
@@ -144,7 +144,7 @@ They'll only see what you BOTH chose.
 After a match, the app's job is to get these two people together and then step aside.
 
 1. **Swap contact info.** Each person picks how they want to be reached (phone, email, social handle) from their profile and confirms it. The app shows both. There is no in-app chat after the reveal.
-2. **"Where should we meet?"** (platonic matches) shows 3–5 suggestions near the **midpoint** of the two zip codes, filtered by shared interests (coffee, food, outdoors, games, arts…):
+2. **"Where should we meet?"** (platonic and activity-partner matches) shows 3–5 suggestions near the **midpoint** of the two zip codes, filtered by shared interests (coffee, food, outdoors, games, arts…):
    - Each suggestion shows the venue name, type, distance for each person, and a coupon if one exists.
    - **Partner** venues are always labeled as Partner (FTC disclosure).
    - **Ranking (D-29):** apply a relevance gate first (interest and location fit). Then, if partners exist, boost partners within the relevant set. Never show an irrelevant partner.
@@ -154,7 +154,7 @@ After a match, the app's job is to get these two people together and then step a
    - "Did you meet up?" → yes/no.
    - Optional "How was it?" and coupon-redemption confirmation.
    - This measures the North Star and gives venues their reporting.
-5. **Penpal matches** get the contact swap only, with no venue suggestions.
+5. **Penpal-only matches** get the contact swap only, with no venue suggestions.
 6. **After the hand-off:** the connection stays listed under *Connections* (name, photo, contact). It can be removed at any time, and a block revokes the other person's view of your profile. Then the app invites you back: "Ready for another quest?"
 
 ## 10. Ending, blocking, reporting (D-27)
@@ -183,7 +183,7 @@ The app is mobile-first and installable as a PWA. Tabs: **Deck · Quests · Conn
 | Ion thread | The question, then the answer pinned on top, then replies. A composer for replies. A nudge banner when a question is waiting. | Ion thread layout |
 | Reveal | §8 ceremony | — |
 | Connections | Revealed profiles, contact info, meetup suggestions, "Did you meet?" | — |
-| You | My questions (edit, applies to new quests), reveal profile, zip/radius, notifications, hidden and blocked lists, export/delete | — |
+| You | My questions (edit, applies to new quests), reveal profile, zip, notifications, hidden and blocked lists, export/delete | — |
 | Admin review | Queue of held items and reports, with context, actions and strikes | — |
 | Venue partner portal (Phase 4) | Profile, coupons, suggestion and redemption stats | — |
 
@@ -197,5 +197,5 @@ The app is mobile-first and installable as a PWA. Tabs: **Deck · Quests · Conn
   - Choice ready.
   - Reveal result.
   - "Did you meet?" follow-up.
-  - A daily "new people near you" message, sent only when there is new supply.
+  - A daily "new people joined" message, sent only when there is new supply.
 - **Limits:** quiet hours, a digest mode, and at most one re-engagement nudge per day.

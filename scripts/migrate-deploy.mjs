@@ -3,6 +3,7 @@ import { Client } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-serverless";
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
 import { requireAppDatabase } from "./database-guard.mjs";
+import { loadZcta } from "./load-zcta.mjs";
 
 // The app reads DATABASE_URL; migrations use the direct connection. Check both
 // so the app can't be pointed at a different database than the one migrated.
@@ -20,6 +21,8 @@ try {
   await client.query("select pg_advisory_lock($1)", [MIGRATION_LOCK]);
   await migrate(drizzle({ client }), { migrationsFolder: "./drizzle" });
   console.log("Migrations are up to date.");
+  const zips = await loadZcta((sql, params) => client.query(sql, params));
+  console.log(`Zip data: ${zips} rows written.`);
 } finally {
   await client.end();
 }

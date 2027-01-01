@@ -27,7 +27,7 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 | D-21 | All 7 questions are written at onboarding (library allowed). The set is locked per quest when it starts; edits apply only to future quests | **Accepted** | 2026-12-11 | Q9 |
 | D-22 | The March 2026 product-team plan was deleted; `docs/` is the source of truth | **Accepted, done** | 2026-12-11 | Q22 |
 | D-23 | 7 + 7 is strictly fixed; drop-off is handled by UX and pacing only | **Accepted** | 2026-12-11 | Q6 |
-| D-24 | Discovery requires a mutual radius: each user is within the other's zip-code radius | **Accepted** | 2026-12-10 | Q3 |
+| D-24 | Discovery requires a mutual radius: each user is within the other's zip-code radius | **Accepted**, paused by D-39 | 2026-12-10 | Q3 |
 | D-25 | Reveal requires first name, age, town/city and photo; bio and other fields are optional | **Accepted** | 2026-12-11 | Q10 |
 | D-26 | No overlap means a kind close; the transcript is readable for 30 days | **Accepted** | 2026-12-11 | Q11 |
 | D-27 | Disconnect, block or report removes the quest for both users; the server keeps a sealed safety copy for 90 days | **Accepted** | 2026-12-11 | Q14 |
@@ -38,6 +38,12 @@ Lightweight ADRs. Statuses are **Proposed**, **Accepted** (by the founder), or *
 | D-32 | Next.js Cache Components off for the MVP; nearly every page is per-user and Clerk is simpler without it. Revisit for marketing pages | Proposed | 2026-12-12 | M2.1 |
 | D-33 | Biome replaces ESLint and Prettier (`next lint` was removed in Next 16) | Proposed | 2026-12-12 | M2.1 |
 | D-34 | One Neon project (`figmental`) is shared across the founder's experiments to stay on the free plan. This app uses its own `fourteen_questions` database in it. Vercel deploys run migrations and refuse any other database name. Preview and production share the database until there are real users, so an unmerged migration reaches production | **Accepted** (shared project); Proposed (migrate on deploy) | 2026-12-31 | M2.1 |
+| D-35 | Weak questions get advice only, including Q1; nothing blocks except rule-breaking content. Replaces the Q1 quality bar in 02 §7 | **Accepted** | 2027-01-01 | M2.2 |
+| D-36 | Question advice comes from built-in checks, the quality ladder and library examples. The AI coach is deferred to keep costs down | **Accepted** | 2027-01-01 | M2.2 |
+| D-37 | **Activity partner** joins penpal and platonic as a choice at the reveal. Onboarding doesn't ask, and decks show people whatever they want, because there will be few people at first. Two people may finish with no overlap. Activity-partner and friend matches both get first-meetup place suggestions; penpal-only matches get the contact swap. A connection-type filter is a later option | **Accepted** | 2027-01-01 | M2.2 |
+| D-38 | Interests are an optional part of the private profile, not an onboarding step | **Accepted** | 2027-01-01 | M2.2 |
+| D-39 | Decks are not limited by distance at first, so they aren't empty while there are few people. Onboarding still asks for a zip, for meeting suggestions and to turn the limit on later without asking again. Costs: some pairs will live too far apart to meet, and fewer meetups means less venue revenue and a weaker meetup metric (D-19) until the limit is on | **Accepted** | 2027-01-01 | M2.2 |
+| D-40 | Under-18s confirm their age, are then blocked with the account kept (`status = ineligible`), and the birth date is not stored. Deleting an account erases private details and keeps a tombstone row. Consequence: a blocked person who deletes their Clerk account could register again, so Clerk self-deletion should be off until an in-app deletion flow exists (founder to confirm the setting; not yet changed) | Proposed | 2027-01-01 | M2.2 |
 
 ---
 

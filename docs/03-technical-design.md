@@ -39,9 +39,9 @@ Upgrading the 2024 code in place would mean two Next majors, two Clerk majors, a
 | Service layer | `server/services/*`, framework-agnostic, zod inputs | Unit-testable core |
 | Database | **Neon Postgres** via Vercel Marketplace (D-07) | Shared Neon project, own `fourteen_questions` database (D-34). Move to a branch per preview before real users |
 | ORM | **Drizzle (current)**, `neon-serverless` driver | Partial indexes, CHECKs, transactions |
-| Auth | **Clerk (current major)** (D-04) | Hosted UI, bot protection, phone verification. Mirror users into `profiles` via the `user.created` / `user.deleted` webhook, keyed by `clerk_user_id`. Store `onboarded` in `publicMetadata` so `proxy.ts` redirects without a DB call (fixes the legacy redirect-loop bug). |
+| Auth | **Clerk (current major)** (D-04) | Hosted UI, bot protection, phone verification. Mirror users into `profiles` via the `user.created` / `user.deleted` webhook, keyed by `clerk_user_id`. Onboarding also creates the profile if the webhook hasn't arrived yet. A deleted account is wiped of private details and kept as a tombstone row. Store `onboarded` in `publicMetadata` so `proxy.ts` redirects without a DB call (fixes the legacy redirect-loop bug). |
 | Verification | **Clerk phone verification** (SMS OTP) (D-13) | Required before the first answer. Strip VoIP numbers if Clerk/Twilio allows. |
-| Geo | **US zip → centroid lat/lng table** (public Census ZCTA data, loaded once) | Distances via the haversine formula in SQL, or PostGIS/`earthdistance` on Neon. No geocoding API needed for users. |
+| Geo | **US zip → centroid lat/lng table** (public Census ZCTA data, `data/zcta.csv`, loaded on each deploy by `scripts/load-zcta.mjs`) | Distances via the haversine formula in SQL, or PostGIS/`earthdistance` on Neon. No geocoding API needed for users. |
 | Venues | **Places API** (Google Places or Foursquare, O-6) for non-partner suggestions, cached; **`venues` table** for partners | Midpoint + interest category search |
 | Email | Resend + React Email | |
 | Push | Web Push (VAPID) via queue consumer | PWA |
@@ -80,7 +80,7 @@ src/
   server/jobs/                   sweeper, queue consumers
   lib/pii/                       shared client+server detectors
   lib/ai/                        prompts, schemas, eval fixtures
-  data/zcta-centroids.csv        loaded by a seed script
+  data/zcta.csv                  loaded on each deploy by scripts/load-zcta.mjs
 ```
 
 ### Rules
@@ -94,7 +94,7 @@ Conventions:
 
 - `uuid` v7 keys and `timestamptz` timestamps.
 - Unordered pairs are stored as `(user_lo, user_hi)` with `CHECK (user_lo < user_hi)`.
-- Soft-deleted users.
+- Deleted users: private details (birth date, zip, coordinates, name, questions) are erased and the row stays as a tombstone (`status = deleted`, `deleted_at`).
 
 ```ts
 // ── enums ──────────────────────────────────────────────────────────────
@@ -107,7 +107,7 @@ question_source  { custom, library, ai_assisted }
 // ── people ─────────────────────────────────────────────────────────────
 profiles {
   user_id uuid PK, clerk_user_id text UNIQUE NOT NULL
-  status (active|suspended|banned|deleted), birth_date date NOT NULL  -- 18+ CHECK in app
+  status (active|suspended|banned|deleted|ineligible), birth_date date      -- 18+ checked in app; null until confirmed, never stored for under-18s
   phone_verified_at timestamptz                                      -- required before first answer
   zip char(5) NOT NULL → zcta.zip, radius_miles smallint NOT NULL DEFAULT 10 CHECK (2..50)
   lat, lng real NOT NULL                                             -- copied from zcta centroid
@@ -217,7 +217,7 @@ domain_events (append-only), surveys
 2. Re-check the conditions:
    - the Guest is phone-verified and has a free slot;
    - the Host is eligible, has a free slot, and is under the pending-first-reply cap;
-   - mutual radius still holds;
+   - mutual radius still holds (off for now, D-39);
    - no pair history, blocks or hides exist.
 3. If any check fails, save the draft and return `author_busy`.
 4. Insert:

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Fourteen Questions",
   description:
-    "Get to know someone before you know who they are. Trade fourteen questions with someone nearby, then decide together whether to meet.",
+    "Get to know someone before you know who they are. Trade fourteen questions with someone new, then decide together whether to meet.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
