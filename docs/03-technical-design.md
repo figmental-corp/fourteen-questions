@@ -276,7 +276,7 @@ When the second choice is sealed, run in one transaction:
 2. If the overlap is non-empty, create the `connections` row and set the quest to `matched`.
 3. If it is empty, set the quest to `closed_no_match`.
 
-The choices themselves never leave this function.
+The choices themselves never leave this function, which deletes them at the end (D-50).
 
 The reveal profile is shown only to an active connection. The photo is sent through a route that checks the viewer, never by a Blob URL.
 
@@ -325,7 +325,7 @@ send → L0 zod/length → L1 deterministic (PII: phone incl. obfuscated, email,
   - Phone verification is the only verification.
   - Re-evaluate selfie liveness checks before romance launches or if impersonation reports appear.
 - **Sensitive data:**
-  - `connection_choices` is column-encrypted and never logged or sent to analytics.
+  - `connection_choices` rows are deleted once the result is known (D-50), and never logged or sent to analytics.
   - Before romance launches: a CCPA SPI risk assessment and gender/orientation field protection.
 - **Removal (D-27):**
   - Ending, blocking or reporting sets `removed_from_view_at` immediately for both people.

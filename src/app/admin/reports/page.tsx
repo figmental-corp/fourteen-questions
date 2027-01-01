@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PhotoReveal } from "~/app/(app)/_lib/photo-reveal";
 import { mutedClass } from "~/app/onboarding/_lib/messages";
 import { REPORT_REASONS, type ReportReason } from "~/lib/quest";
 import { isAdmin } from "~/server/admin";
@@ -45,6 +46,19 @@ export default async function ReportsPage() {
               <p className="mt-3 rounded-lg bg-black/5 p-3 wrap-anywhere dark:bg-white/10">
                 Their question: {report.evidence.question}
               </p>
+            )}
+            {report.evidence.connected && (
+              <div className="mt-3 space-y-3">
+                {report.evidence.connected.bio && (
+                  <p className="whitespace-pre-wrap rounded-lg bg-black/5 p-3 wrap-anywhere dark:bg-white/10">
+                    Their bio: {report.evidence.connected.bio}
+                  </p>
+                )}
+                <PhotoReveal
+                  src={`/admin/reports/${report.id}/photo`}
+                  alt="The reported person's current profile"
+                />
+              </div>
             )}
             {report.evidence.ions && (
               <details className="mt-3">

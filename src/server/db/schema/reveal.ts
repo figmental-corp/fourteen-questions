@@ -19,8 +19,8 @@ import { quests } from "./quests";
 
 /**
  * PRIVATE (D-12): read only by the overlap computation in services/reveal.ts.
- * Never returned to clients, logged, or mirrored to analytics.
- * TODO(M2.6): column-level encryption.
+ * Never returned to clients, logged, or mirrored to analytics. Both rows are
+ * deleted as soon as the result is known, or the quest ends (D-50).
  */
 export const connectionChoices = pgTable(
   "connection_choices",
@@ -55,6 +55,9 @@ export const connections = pgTable(
       .references(() => profiles.userId),
     types: connectionType().array().notNull(),
     status: text().notNull().default("active"), // active | removed
+    /** How each person wants to be reached, in their own words. PRIVATE to the pair. */
+    contactLo: varchar({ length: 200 }),
+    contactHi: varchar({ length: 200 }),
     createdAt: createdAt(),
     removedAt: ts(),
     removedBy: uuid().references(() => profiles.userId),

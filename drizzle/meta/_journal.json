@@ -15,6 +15,13 @@
       "when": 1798787552459,
       "tag": "0001_salty_kinsey_walden",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798830784385,
+      "tag": "0002_harsh_hellcat",
+      "breakpoints": true
     }
   ]
 }

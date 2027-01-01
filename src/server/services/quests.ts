@@ -7,9 +7,9 @@ import {
   eq,
   gt,
   inArray,
-  isNotNull,
   isNull,
   lt,
+  lte,
   ne,
   or,
   sql,
@@ -20,6 +20,8 @@ import { askerOf, ION_COUNT, MAX_OPEN_QUESTS, positionOf } from "~/lib/quest";
 import { ActionFailure } from "~/server/actions/action";
 import type { Db, Tx } from "~/server/db";
 import {
+  connectionChoices,
+  connections,
   ions,
   messages,
   pairHistory,
@@ -194,18 +196,21 @@ export async function startQuest(
   });
 }
 
+/**
+ * Still on screen for its two people. When nothing is shared at the end, the
+ * date is set ahead, so it stays readable until then (D-26).
+ */
+const visible = or(
+  isNull(quests.removedFromViewAt),
+  gt(quests.removedFromViewAt, sql`now()`),
+);
+
 /** Locks a quest the person is in and can still see, or "not_found". */
-async function lockQuest(tx: Tx, userId: string, questId: string) {
+export async function lockQuest(tx: Tx, userId: string, questId: string) {
   const [quest] = await tx
     .select()
     .from(quests)
-    .where(
-      and(
-        eq(quests.id, questId),
-        isParticipant(userId),
-        isNull(quests.removedFromViewAt),
-      ),
-    )
+    .where(and(eq(quests.id, questId), isParticipant(userId), visible))
     .for("update");
   if (!quest) throw new ActionFailure("not_found");
   return quest;
@@ -367,6 +372,18 @@ const ended = {
   safetyPurgeAt: SAFETY_COPY,
 };
 
+/** What ends with a quest: unopened choices, and a connection that came of it. */
+async function endReveal(tx: Tx, questIds: string[], removedBy: string | null) {
+  if (questIds.length === 0) return;
+  await tx
+    .delete(connectionChoices)
+    .where(inArray(connectionChoices.questId, questIds));
+  await tx
+    .update(connections)
+    .set({ status: "removed", removedAt: sql`now()`, removedBy })
+    .where(inArray(connections.questId, questIds));
+}
+
 /**
  * End a quest for both people. The other person learns only that it ended.
  * A host who ends it before answering anything has passed on the first answer.
@@ -391,6 +408,7 @@ export async function endQuest(
       endReason: reason,
     })
     .where(eq(quests.id, quest.id));
+  await endReveal(tx, [quest.id], userId);
   await recordEvent(tx, {
     name: "quest_ended",
     userId,
@@ -409,23 +427,23 @@ export async function endAllQuests(
   userId: string,
   reason: "account_deleted" | "moderation",
 ): Promise<void> {
-  await tx
+  const gone = await tx
     .update(quests)
     .set({ ...ended, state: "ended", endReason: reason })
-    .where(
-      and(
-        isParticipant(userId),
-        inArray(quests.state, ["open", "choosing"]),
-        isNull(quests.removedFromViewAt),
-      ),
-    );
+    .where(and(isParticipant(userId), visible))
+    .returning({ id: quests.id });
+  await endReveal(
+    tx,
+    gone.map((q) => q.id),
+    null,
+  );
 }
 
 export type QuestSummary = {
   id: string;
   alias: string;
   answered: number;
-  section: "yours" | "theirs" | "finished";
+  section: "yours" | "choose" | "theirs" | "connected" | "closed";
   unread: number;
   quiet: boolean;
 };
@@ -451,18 +469,15 @@ export async function listQuests(
       answered: quests.answeredCount,
       state: quests.state,
       waitingOn: quests.waitingOn,
+      // Only whether they have chosen themselves: never whether the other has.
+      chosen: sql<boolean>`exists (select 1 from connection_choices c
+        where c.quest_id = quests.id and c.user_id = ${userId})`,
       quiet: sql<boolean>`${quests.lastActivityAt} < now() - interval '7 days'`,
       unread: sql<number>`(select count(*)::int from messages m
         where m.quest_id = quests.id and m.sender_id <> ${userId} and m.read_at is null)`,
     })
     .from(quests)
-    .where(
-      and(
-        isParticipant(userId),
-        isNull(quests.removedFromViewAt),
-        inArray(quests.state, ["open", "choosing"]),
-      ),
-    )
+    .where(and(isParticipant(userId), visible))
     .orderBy(desc(quests.lastActivityAt));
   const gone = await db
     .select({ id: quests.id, alias })
@@ -471,21 +486,29 @@ export async function listQuests(
       and(
         isParticipant(userId),
         gt(quests.removedFromViewAt, sql`now() - interval '30 days'`),
+        lte(quests.removedFromViewAt, sql`now()`),
+        ne(quests.state, "closed_no_match"),
         or(isNull(quests.endedBy), ne(quests.endedBy, userId)),
         notReportedBy(userId),
       ),
     )
     .orderBy(desc(quests.removedFromViewAt));
   return {
-    quests: rows.map(({ state, waitingOn, ...q }) => ({
+    quests: rows.map(({ state, waitingOn, chosen, ...q }) => ({
       ...q,
       quiet: q.quiet && state === "open",
       section:
-        state === "choosing"
-          ? "finished"
-          : waitingOn === userId
-            ? "yours"
-            : "theirs",
+        state === "matched"
+          ? "connected"
+          : state === "closed_no_match"
+            ? "closed"
+            : state === "choosing"
+              ? chosen
+                ? "theirs"
+                : "choose"
+              : waitingOn === userId
+                ? "yours"
+                : "theirs",
     })),
     ended: gone,
   };
@@ -512,7 +535,7 @@ export async function canReportEnded(
       and(
         eq(quests.id, questId),
         isParticipant(userId),
-        isNotNull(quests.removedFromViewAt),
+        lte(quests.removedFromViewAt, sql`now()`),
         notReportedBy(userId),
       ),
     );
@@ -523,7 +546,13 @@ export type QuestView = {
   id: string;
   alias: string;
   answered: number;
-  finished: boolean;
+  /**
+   * "choose": this person has yet to choose. "chosen": they have, and the other
+   * person may or may not have. "closed": nothing was shared.
+   */
+  stage: "open" | "choose" | "chosen" | "matched" | "closed";
+  /** Set when they both chose something. */
+  connectionId: string | null;
   /** The question waiting for this person, if it's their move. */
   myMove: number | null;
   /** True for a host who hasn't answered yet. */
@@ -541,6 +570,10 @@ export type QuestView = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** After the choice is settled, people talk elsewhere (D-28). */
+export const canReply = (quest: QuestView) =>
+  quest.stage !== "matched" && quest.stage !== "closed";
+
 /** A quest the person is in, or null. Says nothing about who the other person is. */
 export async function getQuest(
   db: Db,
@@ -551,15 +584,23 @@ export async function getQuest(
   const [quest] = await db
     .select()
     .from(quests)
+    .where(and(eq(quests.id, questId), isParticipant(userId), visible));
+  if (!quest) return null;
+  const [mine] = await db
+    .select({ at: connectionChoices.sealedAt })
+    .from(connectionChoices)
     .where(
       and(
-        eq(quests.id, questId),
-        isParticipant(userId),
-        isNull(quests.removedFromViewAt),
-        inArray(quests.state, ["open", "choosing"]),
+        eq(connectionChoices.questId, quest.id),
+        eq(connectionChoices.userId, userId),
       ),
     );
-  if (!quest) return null;
+  const [connection] = await db
+    .select({ id: connections.id })
+    .from(connections)
+    .where(
+      and(eq(connections.questId, quest.id), eq(connections.status, "active")),
+    );
   const isHost = quest.hostId === userId;
   const asked = await db
     .select({
@@ -579,7 +620,17 @@ export async function getQuest(
     id: quest.id,
     alias: isHost ? quest.guestAlias : quest.hostAlias,
     answered: quest.answeredCount,
-    finished: quest.state === "choosing",
+    stage:
+      quest.state === "matched"
+        ? "matched"
+        : quest.state === "closed_no_match"
+          ? "closed"
+          : quest.state !== "choosing"
+            ? "open"
+            : mine
+              ? "chosen"
+              : "choose",
+    connectionId: connection?.id ?? null,
     myMove: quest.waitingOn === userId ? quest.answeredCount + 1 : null,
     canPass: isHost && quest.state === "open" && quest.answeredCount === 1,
     ions: asked.map((ion) => ({
@@ -610,7 +661,7 @@ export async function getMessages(
         eq(messages.questId, questId),
         eq(ions.ordinal, ordinal),
         isParticipant(userId),
-        isNull(quests.removedFromViewAt),
+        visible,
       ),
     )
     .orderBy(asc(messages.createdAt), asc(messages.id));
@@ -641,7 +692,8 @@ export async function markRead(
         sql`${messages.ionId} in (select i.id from ions i join quests q on q.id = i.quest_id
           where q.id = ${input.questId}
           and ${input.upTo ? sql`i.ordinal = ${input.ordinal}` : sql`i.ordinal <= ${input.ordinal}`}
-          and ${userId}::uuid in (q.host_id, q.guest_id) and q.removed_from_view_at is null)`,
+          and ${userId}::uuid in (q.host_id, q.guest_id) 
+          and (q.removed_from_view_at is null or q.removed_from_view_at > now()))`,
       ),
     );
 }
@@ -662,7 +714,6 @@ export async function purgeQuests(db: Db): Promise<number> {
           lt(quests.safetyPurgeAt, sql`now()`),
           sql`not exists (select 1 from reports r where r.quest_id = ${quests.id}
             and r.status in ('open', 'reviewing'))`,
-          sql`not exists (select 1 from connections c where c.quest_id = ${quests.id})`,
         ),
       )
       .for("update");
@@ -670,6 +721,7 @@ export async function purgeQuests(db: Db): Promise<number> {
     const ids = due.map((q) => q.id);
     await tx.execute(sql`update reports set quest_id = null, evidence = '{}'::jsonb, details = null
       where ${inArray(sql`quest_id`, ids)}`);
+    await tx.delete(connections).where(inArray(connections.questId, ids));
     await tx.delete(quests).where(inArray(quests.id, ids));
     return ids.length;
   });

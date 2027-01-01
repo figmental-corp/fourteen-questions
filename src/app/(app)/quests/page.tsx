@@ -14,8 +14,10 @@ export const metadata: Metadata = { title: "Your quests · Fourteen Questions" }
 
 const SECTIONS = [
   { key: "yours", title: "Your move" },
+  { key: "choose", title: "Time to choose" },
   { key: "theirs", title: "Their move" },
-  { key: "finished", title: "All fourteen answered" },
+  { key: "connected", title: "Connected" },
+  { key: "closed", title: "Finished" },
 ] as const;
 
 export default async function QuestsPage() {

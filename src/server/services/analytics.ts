@@ -13,6 +13,7 @@ export const PRIVATE_PROPS = new Set([
   "body",
   "text",
   "contactMethods",
+  "contact",
 ]);
 
 export type DomainEvent = {

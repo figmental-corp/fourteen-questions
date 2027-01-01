@@ -63,7 +63,7 @@ The exact cadence is tunable (O-4). "End kindly" is always free; only silence co
 ```
 OPEN ── all 14 ions answered ──► CHOOSING ── overlap ≠ ∅ ──► MATCHED → connection + hand-off
   │                                  │  └── overlap = ∅ ──► CLOSED_NO_MATCH (readable 30 days)
-  │                                  └── choice not made in 7 days → counts as "none"
+  │                                  └── choice not made in 7 days → counts as "none" (later, D-52)
   ├─ Host taps "Pass" on the first answer ─► DECLINED
   ├─ End kindly / Disconnect / Block / Report ─► ENDED  (removed for both, D-27)
   └─ Moderation removal ─► REMOVED

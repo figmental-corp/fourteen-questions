@@ -16,15 +16,26 @@ import { ReportForm } from "../../_lib/report-form";
 const linkClass =
   "min-h-11 min-w-11 font-medium underline underline-offset-4 disabled:opacity-50";
 
+const WORDS = {
+  pass: { open: "Pass", ask: "Pass on this one?", yes: "Yes, pass" },
+  end: { open: "End this quest", ask: "End this quest?", yes: "Yes, end it" },
+  remove: {
+    open: "Remove this connection",
+    ask: "Remove this connection?",
+    yes: "Yes, remove it",
+  },
+};
+
 /** The ways out. The other person only ever learns that the quest ended. */
 export function Leave({
   userId,
   questId,
-  canPass,
+  leave,
 }: {
   userId: string;
   questId: string;
-  canPass: boolean;
+  /** What leaving is called here. Null leaves only Report. */
+  leave: keyof typeof WORDS | null;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState<"end" | "report" | null>(null);
@@ -62,15 +73,14 @@ export function Leave({
       />
     );
   }
-  if (asking === "end") {
+  if (asking === "end" && leave) {
     return (
       <div>
-        <p className="font-medium">
-          {canPass ? "Pass on this one?" : "End this quest?"}
-        </p>
+        <p className="font-medium">{WORDS[leave].ask}</p>
         <p className={`mt-1 text-sm ${mutedClass}`}>
-          It disappears for both of you, and you won&apos;t be matched again.
-          They&apos;ll see only that it ended. This can&apos;t be undone.
+          The whole conversation disappears for both of you, and you won&apos;t
+          be matched again. They&apos;ll see only that it ended. This can&apos;t
+          be undone.
         </p>
         <div className="mt-3 flex flex-wrap gap-3">
           <button
@@ -79,7 +89,7 @@ export function Leave({
             className={secondaryButtonClass}
             onClick={end}
           >
-            {pending ? "Ending…" : canPass ? "Yes, pass" : "Yes, end it"}
+            {pending ? "Ending…" : WORDS[leave].yes}
           </button>
           <button
             type="button"
@@ -87,7 +97,7 @@ export function Leave({
             className={linkClass}
             onClick={() => setAsking(null)}
           >
-            Keep talking
+            Cancel
           </button>
         </div>
         {error && (
@@ -100,13 +110,15 @@ export function Leave({
   }
   return (
     <div className="flex gap-6">
-      <button
-        type="button"
-        className={linkClass}
-        onClick={() => setAsking("end")}
-      >
-        {canPass ? "Pass" : "End this quest"}
-      </button>
+      {leave && (
+        <button
+          type="button"
+          className={linkClass}
+          onClick={() => setAsking("end")}
+        >
+          {WORDS[leave].open}
+        </button>
+      )}
       <button
         type="button"
         className={linkClass}

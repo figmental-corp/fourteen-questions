@@ -6,6 +6,7 @@ import { ActionFailure } from "~/server/actions/action";
 import type { Db, Tx } from "~/server/db";
 import {
   blocks,
+  connections,
   enforcementActions,
   ions,
   messages,
@@ -21,6 +22,8 @@ import { endAllQuests, endQuest } from "./quests";
 /** What a reviewer sees: a copy made when the report was sent. */
 export type Evidence = {
   question?: string;
+  /** Set if they were connected, so the reporter had seen their profile. */
+  connected?: { bio: string | null };
   ions?: {
     ordinal: number;
     question: string;
@@ -61,7 +64,14 @@ export async function reportQuest(
       )
       .for("update");
     if (!quest) throw new ActionFailure("not_found");
-    if (quest.removedFromViewAt === null) {
+    const [seen] = await tx
+      .select({ id: connections.id })
+      .from(connections)
+      .where(eq(connections.questId, questId));
+    if (
+      quest.removedFromViewAt === null ||
+      quest.removedFromViewAt > new Date()
+    ) {
       await endQuest(tx, reporterId, questId, "report");
     } else {
       const [already] = await tx
@@ -85,7 +95,14 @@ export async function reportQuest(
       .leftJoin(messages, eq(messages.ionId, ions.id))
       .where(eq(ions.questId, questId))
       .orderBy(asc(ions.ordinal), asc(messages.createdAt), asc(messages.id));
+    const [reported] = seen
+      ? await tx
+          .select({ bio: profiles.bio })
+          .from(profiles)
+          .where(eq(profiles.userId, otherId))
+      : [];
     const evidence: Evidence = {
+      ...(reported && { connected: reported }),
       ions: [...Map.groupBy(said, (m) => m.ordinal)].map(([ordinal, rows]) => ({
         ordinal,
         question: rows[0]?.question ?? "",
@@ -192,6 +209,28 @@ export async function openReports(db: Db): Promise<
     .orderBy(asc(reports.priority), asc(reports.createdAt))
     .limit(20);
   return rows.map((r) => ({ ...r, evidence: r.evidence as Evidence }));
+}
+
+/**
+ * The reported person's current photo, for a reviewer, while a report from
+ * someone who was shown it is open.
+ */
+export async function reportedPhotoKey(
+  db: Db,
+  reportId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ key: profiles.photoBlobKey })
+    .from(reports)
+    .innerJoin(profiles, eq(profiles.userId, reports.reportedId))
+    .where(
+      and(
+        eq(reports.id, reportId),
+        eq(reports.status, "open"),
+        sql`${reports.evidence} ? 'connected'`,
+      ),
+    );
+  return row?.key ?? null;
 }
 
 /**
