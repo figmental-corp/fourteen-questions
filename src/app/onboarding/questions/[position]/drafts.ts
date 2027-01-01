@@ -4,9 +4,14 @@ import { normalizeQuestion, sameQuestion } from "~/lib/question-rules";
 
 export type Draft = { text: string; libraryId: string | null };
 
+const KEY_PREFIX = "fq:draft:";
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+const userPrefix = (userId: string) => `${KEY_PREFIX}${userId}:`;
+
 /** Includes the person, so two people sharing a phone never see each other's. */
 export function draftKey(userId: string, position: number): string {
-  return `fq:draft:${userId}:${position}`;
+  return `${userPrefix(userId)}${position}`;
 }
 
 /** The draft, or null if it is blank or adds nothing to the saved text. */
@@ -32,14 +37,26 @@ export function initialDraft(
   return (stored && draftToKeep(stored, saved.text)) ?? saved;
 }
 
+/** True if the box starts with a stored draft in place of saved text. */
+export function replacesSaved(
+  saved: Draft,
+  stored: Draft | null,
+  initial: Draft,
+): boolean {
+  return saved.text !== "" && initial === stored;
+}
+
 function sameDraft(a: Draft | null, b: Draft | null): boolean {
   return a?.text === b?.text && a?.libraryId === b?.libraryId;
 }
 
-function parse(raw: string | null): Draft | null {
+/** Null if the draft is missing, damaged or too old. */
+function parse(raw: string | null, now: number): Draft | null {
   if (raw === null) return null;
   const value = JSON.parse(raw);
   if (typeof value?.text !== "string") return null;
+  if (typeof value.savedAt !== "number") return null;
+  if (now - value.savedAt > MAX_AGE_MS) return null;
   return {
     text: value.text,
     libraryId: typeof value.libraryId === "string" ? value.libraryId : null,
@@ -51,26 +68,50 @@ function parse(raw: string | null): Draft | null {
  * between questions still keeps it until the page is reloaded.
  */
 export function createDraftStore(
-  getStorage: () => Pick<Storage, "getItem" | "setItem" | "removeItem">,
+  getStorage: () => Pick<
+    Storage,
+    "getItem" | "setItem" | "removeItem" | "key" | "length"
+  >,
+  now: () => number = Date.now,
 ) {
   // `replaced` is the older stored draft that the one in memory stands in for.
   const memory = new Map<string, { draft: Draft; replaced: Draft | null }>();
 
   function read(key: string): Draft | null {
     try {
-      return parse(getStorage().getItem(key));
+      return parse(getStorage().getItem(key), now());
     } catch {
       return null;
     }
   }
 
   return {
+    /** Removes other people's drafts, and any that are damaged or too old. */
+    tidy(userId: string): void {
+      const own = userPrefix(userId);
+      for (const key of memory.keys()) {
+        if (!key.startsWith(own)) memory.delete(key);
+      }
+      try {
+        const storage = getStorage();
+        // Listed first, because removing one renumbers the rest.
+        const keys = Array.from({ length: storage.length }, (_, i) =>
+          storage.key(i),
+        );
+        for (const key of keys) {
+          if (!key?.startsWith(KEY_PREFIX)) continue;
+          if (!key.startsWith(own) || !read(key)) storage.removeItem(key);
+        }
+      } catch {
+        // Storage is blocked, so there is nothing to tidy.
+      }
+    },
     load(key: string): Draft | null {
       return memory.get(key)?.draft ?? read(key);
     },
     save(key: string, draft: Draft): void {
       try {
-        getStorage().setItem(key, JSON.stringify(draft));
+        getStorage().setItem(key, JSON.stringify({ ...draft, savedAt: now() }));
         memory.delete(key);
       } catch {
         const held = memory.get(key);

@@ -4,6 +4,7 @@ import {
   draftKey,
   draftToKeep,
   initialDraft,
+  replacesSaved,
 } from "~/app/onboarding/questions/[position]/drafts";
 import {
   adviceToShow,
@@ -143,6 +144,10 @@ function fakeStorage() {
   const data = new Map<string, string>();
   return {
     data,
+    get length() {
+      return data.size;
+    },
+    key: (i: number) => [...data.keys()][i] ?? null,
     getItem: (k: string) => data.get(k) ?? null,
     setItem: (k: string, v: string) => void data.set(k, v),
     removeItem: (k: string) => void data.delete(k),
@@ -168,11 +173,24 @@ describe("drafts", () => {
   it("ignores damaged drafts", () => {
     const storage = fakeStorage();
     const store = createDraftStore(() => storage);
-    for (const bad of ["{", "null", "3", '"x"', "{}", '{"text":5}']) {
+    const savedAt = Date.now();
+    for (const bad of [
+      "{",
+      "null",
+      "3",
+      '"x"',
+      "{}",
+      JSON.stringify({ text: 5, savedAt }),
+      JSON.stringify({ text: "No time" }),
+      JSON.stringify({ text: "Bad time", savedAt: "today" }),
+    ]) {
       storage.data.set("k", bad);
       expect(store.load("k")).toBeNull();
     }
-    storage.data.set("k", '{"text":"Hi","libraryId":7}');
+    storage.data.set(
+      "k",
+      JSON.stringify({ text: "Hi", libraryId: 7, savedAt }),
+    );
     expect(store.load("k")).toEqual({ text: "Hi", libraryId: null });
   });
 
@@ -252,6 +270,61 @@ describe("drafts", () => {
     expect(store.load("k")).toBeNull();
   });
 
+  describe("tidying up", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const draft = { text: "Hi", libraryId: null };
+
+    it("ignores drafts older than 30 days, and removes them", () => {
+      const storage = fakeStorage();
+      let now = Date.parse("2027-01-01T20:00:00Z");
+      const store = createDraftStore(
+        () => storage,
+        () => now,
+      );
+      const [old, recent] = [draftKey("u1", 1), draftKey("u1", 2)];
+      store.save(old, draft);
+      now += DAY;
+      store.save(recent, draft);
+      now += 29 * DAY;
+      store.tidy("u1");
+      expect(store.load(old)).toEqual(draft);
+
+      now += 1;
+      expect(store.load(old)).toBeNull();
+      store.tidy("u1");
+      expect([...storage.data.keys()]).toEqual([recent]);
+      expect(store.load(recent)).toEqual(draft);
+    });
+
+    it("removes other people's drafts and ones it can't read, nothing else", () => {
+      const storage = fakeStorage();
+      const store = createDraftStore(() => storage);
+      for (const key of [
+        draftKey("u2", 1),
+        draftKey("u2", 2),
+        draftKey("u1", 1),
+        draftKey("u10", 1),
+      ]) {
+        store.save(key, draft);
+      }
+      storage.data.set(draftKey("u1", 2), '{"text":"No time"}');
+      storage.data.set("theme", "dark");
+      store.tidy("u1");
+      expect([...storage.data.keys()]).toEqual([draftKey("u1", 1), "theme"]);
+    });
+
+    it("also forgets other people's drafts held in memory", () => {
+      const store = createDraftStore(() => {
+        throw new Error("SecurityError");
+      });
+      store.save(draftKey("u1", 1), draft);
+      store.save(draftKey("u2", 1), draft);
+      store.tidy("u1");
+      expect(store.load(draftKey("u1", 1))).toEqual(draft);
+      expect(store.load(draftKey("u2", 1))).toBeNull();
+    });
+  });
+
   it("drops a draft that is blank or matches the saved text", () => {
     const draft = (text: string) => ({ text, libraryId: null });
     expect(draftToKeep(draft("  "), "")).toBeNull();
@@ -282,6 +355,19 @@ describe("drafts", () => {
         text: "Saved question, edited?",
         libraryId: "a",
       });
+    });
+
+    it("knows when a stored draft took the place of saved text", () => {
+      const shown = (from: typeof saved | typeof empty, typed = from.text) =>
+        replacesSaved(from, stored, initialDraft(from, stored, typed));
+      expect(shown(saved)).toBe(true);
+      expect(shown(empty)).toBe(false);
+      expect(shown(saved, "Just typed")).toBe(false);
+      expect(replacesSaved(saved, null, saved)).toBe(false);
+      const same = { ...stored, text: "Saved  question?" };
+      expect(
+        replacesSaved(saved, same, initialDraft(saved, same, saved.text)),
+      ).toBe(false);
     });
 
     it("falls back to the saved text", () => {

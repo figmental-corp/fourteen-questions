@@ -60,14 +60,16 @@ export function QuestionForm({
   const router = useRouter();
   const counterId = useId();
   const errorId = useId();
+  const unsavedId = useId();
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const adviceTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { draft, ready, update, clearStored } = useDraft(
-    userId,
-    position,
-    { text: savedText, libraryId: savedLibraryId },
-    fieldRef,
-  );
+  const { draft, ready, unsavedRestored, update, restoreSaved, clearStored } =
+    useDraft(
+      userId,
+      position,
+      { text: savedText, libraryId: savedLibraryId },
+      fieldRef,
+    );
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [error, setError] = useState<{
     message: string;
@@ -117,6 +119,14 @@ export function QuestionForm({
     setError(null);
     setAdvice(null);
     setAnnouncement(`Added to your question: ${item.text}`);
+    fieldRef.current?.focus();
+  }
+
+  function backToSaved() {
+    restoreSaved();
+    setError(null);
+    setAnnouncement("Your saved question is back.");
+    // The button is about to disappear, so focus needs somewhere to go.
     fieldRef.current?.focus();
   }
 
@@ -216,6 +226,24 @@ export function QuestionForm({
           {length} of {QUESTION_MAX} characters
         </span>
       </p>
+
+      <div className="flex flex-wrap items-center gap-x-3 text-sm">
+        {/* Always present, like the notes below. */}
+        <p id={unsavedId} aria-live="polite" className={mutedClass}>
+          {unsavedRestored && "You have unsaved changes on this device."}
+        </p>
+        {unsavedRestored && (
+          <button
+            type="button"
+            disabled={pending}
+            aria-describedby={unsavedId}
+            className="min-h-11 min-w-11 cursor-pointer font-medium underline underline-offset-4 disabled:opacity-50"
+            onClick={backToSaved}
+          >
+            Use saved
+          </button>
+        )}
+      </div>
 
       {error && (
         // A new key each time, so pressing Save again repeats the announcement.

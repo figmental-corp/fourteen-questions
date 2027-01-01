@@ -14,6 +14,7 @@ import {
   draftKey,
   draftToKeep,
   initialDraft,
+  replacesSaved,
 } from "./drafts";
 import { QUESTION_FIELD_ID } from "./logic";
 
@@ -34,22 +35,29 @@ export function useDraft(
   const key = draftKey(userId, position);
   const [draft, setDraft] = useState(saved);
   const [ready, setReady] = useState(false);
+  const [unsavedRestored, setUnsavedRestored] = useState(false);
   const restored = useRef(false);
   const typedEarly = useTypedBeforeHydration();
 
   /** Shows the text and stores it at once, so leaving never loses typing. */
   function update(next: Draft, previous = draft) {
     setDraft(next);
+    setUnsavedRestored(false);
     const kept = draftToKeep(next, saved.text);
     if (kept) store.save(key, kept);
     else store.clear(key, previous);
   }
 
   const restore = useEffectEvent(() => {
+    store.tidy(userId);
     const stored = store.load(key);
     const inBox = fieldRef.current?.value ?? saved.text;
     const typed = inBox === saved.text ? (typedEarly ?? saved.text) : inBox;
-    update(initialDraft(saved, stored, typed), stored ?? saved);
+    const initial = initialDraft(saved, stored, typed);
+    // Already stored. Writing it again would make an old draft look new.
+    if (initial === stored) setDraft(initial);
+    else update(initial, stored ?? saved);
+    setUnsavedRestored(replacesSaved(saved, stored, initial));
     setReady(true);
   });
 
@@ -62,7 +70,11 @@ export function useDraft(
   return {
     draft,
     ready,
+    /** The box opened with a draft over saved text, and nothing changed since. */
+    unsavedRestored,
     update: (next: Draft) => update(next),
+    /** Goes back to the saved text and drops the draft. */
+    restoreSaved: () => update(saved),
     /** Forgets the stored copy, unless another tab has since replaced it. */
     clearStored: () => store.clear(key, draft),
   };
